@@ -379,12 +379,12 @@
           </div>
 
           <div>
-            <label for="inputTips" class="block text-xs font-bold uppercase tracking-wider text-cocoa mb-1.5">Tips / Catatan Tambahan</label>
+            <label for="inputTips" class="block text-xs font-bold uppercase tracking-wider text-cocoa mb-1.5">Tips / Catatan Tambahan (satu poin per baris)</label>
             <textarea
               id="inputTips"
-              rows="2"
+              rows="4"
               placeholder="Sajikan hangat dengan nasi putih dan taburan bawang goreng..."
-              class="w-full p-3.5 rounded-xl bg-white border border-espresso/15 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-caramel/40"
+              class="w-full p-3.5 rounded-xl bg-white border border-espresso/15 text-sm text-espresso leading-relaxed focus:outline-none focus:ring-2 focus:ring-caramel/40"
             ></textarea>
           </div>
 
@@ -485,12 +485,12 @@
         </div>
 
         <!-- Tips -->
-        <div id="detailTipsBox" class="hidden p-4 rounded-2xl bg-latte/80 border border-espresso/10 space-y-1">
+        <div id="detailTipsBox" class="hidden p-4 sm:p-5 rounded-2xl bg-latte/80 border border-espresso/10 space-y-2.5">
           <h4 class="text-xs font-bold uppercase tracking-wider text-caramel flex items-center gap-1.5">
             <i data-lucide="lightbulb" class="w-4 h-4"></i>
             <span>Tips & Saran Penyajian</span>
           </h4>
-          <p id="detailTipsText" class="text-sm text-espresso leading-relaxed"></p>
+          <ul id="detailTipsList" class="space-y-2 text-sm text-espresso leading-relaxed"></ul>
         </div>
 
         <!-- Catatan Dapurku (Uji Coba & Rating) -->
@@ -758,14 +758,14 @@
     // KONFIGURASI FIREBASE (Isi dengan kredensial proyek Firebase Anda)
     // Jika dibiarkan default, MeowChef tetap berjalan penuh dengan localStorage.
     // =========================================================================
-   const firebaseConfig = {
-  apiKey: "AIzaSyDG19RVbiANw2Lzp2hQLpxEEyt1iIKOSlI",
-  authDomain: "cash-flow-wangi.firebaseapp.com",
-  projectId: "cash-flow-wangi",
-  storageBucket: "cash-flow-wangi.firebasestorage.app",
-  messagingSenderId: "145730394043",
-  appId: "1:145730394043:web:2a4cdcd73d8176cbb2969e"
-};
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
 
     const STORAGE_KEY = 'meowchef_recipes_v1';
     const CATEGORIES = ['Semua', 'Lauk', 'Sayur', 'Cemilan', 'Minuman', 'Sarapan', 'Lainnya'];
@@ -1158,7 +1158,7 @@
         servings: servings || '2-3 porsi',
         ingredients,
         steps,
-        tips: tipsLines.join(' ')
+        tips: tipsLines.join('\n')
       };
     }
 
@@ -1512,10 +1512,31 @@ Gunakan nasi dingin sisa semalam agar tekstur nasi goreng tidak lembek.`;
 
       // Tips
       const tipsBox = document.getElementById('detailTipsBox');
-      if (r.tips) {
-        document.getElementById('detailTipsText').textContent = r.tips;
+      const tipsList = document.getElementById('detailTipsList');
+      if (r.tips && r.tips.trim()) {
+        const items = formatTipsToItems(r.tips);
+        tipsList.innerHTML = items.map((item) => {
+          const colonIdx = item.indexOf(':');
+          if (colonIdx > 0 && colonIdx < 50) {
+            const label = item.slice(0, colonIdx + 1);
+            const rest = item.slice(colonIdx + 1).trim();
+            return `
+              <li class="flex items-start gap-2.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-caramel mt-2 shrink-0"></span>
+                <span><strong class="font-bold text-espresso">${escapeHtml(label)}</strong> ${escapeHtml(rest)}</span>
+              </li>
+            `;
+          }
+          return `
+            <li class="flex items-start gap-2.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-caramel mt-2 shrink-0"></span>
+              <span>${escapeHtml(item)}</span>
+            </li>
+          `;
+        }).join('');
         tipsBox.classList.remove('hidden');
       } else {
+        tipsList.innerHTML = '';
         tipsBox.classList.add('hidden');
       }
 
@@ -1637,7 +1658,13 @@ Gunakan nasi dingin sisa semalam agar tekstur nasi goreng tidak lembek.`;
 
       const ingText = (r.ingredients || []).map((i) => i.startsWith('## ') ? `\n*${i.slice(3)}*` : `• ${i}`).join('\n');
       const stepText = (r.steps || []).map((s, idx) => `${idx + 1}. ${s}`).join('\n');
-      const text = `*${r.title}*\n⏱ ${r.cookTime || '-'} | 🍽 ${r.servings || '-'}\n\n*Bahan-bahan:*\n${ingText}\n\n*Cara Membuat:*\n${stepText}${r.tips ? `\n\n💡 *Tips:* ${r.tips}` : ''}\n\n_Disalin dari MeowChef_`;
+      const tipItems = r.tips && r.tips.trim() ? formatTipsToItems(r.tips) : [];
+      const tipsText = tipItems.length > 1
+        ? `\n\n💡 *Tips:*\n${tipItems.map((t) => `• ${t}`).join('\n')}`
+        : tipItems.length === 1
+        ? `\n\n💡 *Tips:* ${tipItems[0]}`
+        : '';
+      const text = `*${r.title}*\n⏱ ${r.cookTime || '-'} | 🍽 ${r.servings || '-'}\n\n*Bahan-bahan:*\n${ingText}\n\n*Cara Membuat:*\n${stepText}${tipsText}\n\n_Disalin dari MeowChef_`;
 
       try {
         await navigator.clipboard.writeText(text);
@@ -2157,6 +2184,22 @@ Gunakan nasi dingin sisa semalam agar tekstur nasi goreng tidak lembek.`;
     }
 
     // ==================== HELPER ====================
+    function formatTipsToItems(rawTips) {
+      let lines = String(rawTips)
+        .split('\n')
+        .map((l) => l.replace(/^\s*[-*•]\s+/, '').trim())
+        .filter(Boolean);
+
+      // Jika tips lama tersimpan sebagai 1 paragraf panjang dengan pola "Label: ...", pecah per poin
+      if (lines.length === 1 && lines[0].length > 120) {
+        const splitByLabel = lines[0].split(/(?<=[.!?])\s+(?=[A-ZÀ-ÿ][^.:!?]{1,45}:\s)/);
+        if (splitByLabel.length > 1) {
+          lines = splitByLabel.map((s) => s.trim()).filter(Boolean);
+        }
+      }
+      return lines;
+    }
+
     function escapeHtml(str) {
       return String(str)
         .replace(/&/g, '&amp;')
