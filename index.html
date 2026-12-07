@@ -1,0 +1,2170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MeowChef — Koleksi Resep Dapur</title>
+  <meta name="description" content="Simpan, kelola, dan praktikkan resep masakan dari Google Gemini dengan Mode Masak ramah dapur." />
+  <meta name="theme-color" content="#4A3428" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+  <!-- Favicon & PWA -->
+  <link rel="icon" type="image/png" href="meowchef-icon.png" />
+  <link rel="apple-touch-icon" href="meowchef-icon.png" />
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FAF5EE',
+            latte: '#F3E7D8',
+            espresso: '#4A3428',
+            cocoa: '#7A5C4D',
+            caramel: '#B87344',
+            amberstar: '#D99B26',
+          },
+          boxShadow: {
+            soft: '0 4px 20px -2px rgba(74, 52, 40, 0.07)',
+            card: '0 2px 12px -2px rgba(74, 52, 40, 0.06)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Firebase Compat SDKs (Opsional: aktif saat firebaseConfig diisi) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <style>
+    body {
+      background-color: #FAF5EE;
+      color: #4A3428;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FAF5EE;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D6C3B0;
+      border-radius: 9999px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.22s ease-out forwards;
+    }
+    @keyframes pulseRing {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(184, 115, 68, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(184, 115, 68, 0); }
+    }
+    .timer-ringing {
+      animation: pulseRing 1.2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-caramel/20 selection:text-espresso pb-24 sm:pb-10">
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur-md border-b border-espresso/10">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-latte border border-espresso/10 flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+          <img
+            src="meowchef-icon.png"
+            alt="Logo MeowChef"
+            class="w-full h-full object-cover"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          />
+          <span class="hidden text-2xl leading-none select-none" aria-hidden="true">🐱</span>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-espresso truncate">MeowChef</h1>
+            <span id="syncBadge" class="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-latte text-cocoa">
+              <i data-lucide="hard-drive" class="w-3 h-3"></i> Lokal
+            </span>
+          </div>
+          <p class="text-xs text-cocoa truncate">Dapur Resep Pintar dari Gemini</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="btnOpenSettings"
+          type="button"
+          class="p-2.5 rounded-xl bg-white border border-espresso/10 text-espresso hover:bg-latte transition active:scale-95"
+          title="Pengaturan & Sinkronisasi"
+          aria-label="Pengaturan"
+        >
+          <i data-lucide="settings" class="w-5 h-5"></i>
+        </button>
+        <button
+          id="btnOpenAddDesktop"
+          type="button"
+          class="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-espresso text-white font-semibold text-sm hover:bg-espresso/90 transition shadow-sm active:scale-95"
+        >
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Tambah Resep</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="max-w-5xl mx-auto px-4 pt-5 space-y-5">
+
+    <!-- Search & Quick Stats -->
+    <section class="space-y-3">
+      <div class="relative">
+        <i data-lucide="search" class="w-5 h-5 text-cocoa absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Cari judul resep, tag, atau bahan (misal: ayam, kecap)..."
+          class="w-full pl-11 pr-10 py-3.5 rounded-2xl bg-white border border-espresso/10 text-sm sm:text-base text-espresso placeholder:text-cocoa/60 shadow-card focus:outline-none focus:ring-2 focus:ring-caramel/40 focus:border-caramel transition"
+        />
+        <button
+          id="btnClearSearch"
+          type="button"
+          class="hidden absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-cocoa hover:bg-latte"
+          aria-label="Hapus pencarian"
+        >
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Filter Kategori -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="categoryFilterBar" role="tablist" aria-label="Filter Kategori">
+        <!-- Diisi via JS -->
+      </div>
+
+      <!-- Filter Status & Info Jumlah -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="statusFilterBar" role="tablist" aria-label="Filter Status">
+          <!-- Diisi via JS -->
+        </div>
+        <p id="recipeCountLabel" class="text-xs font-medium text-cocoa ml-auto"></p>
+      </div>
+    </section>
+
+    <!-- Recipe Grid -->
+    <section id="recipeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <!-- Kartu resep dirender via JS -->
+    </section>
+
+    <!-- Empty State -->
+    <section id="emptyState" class="hidden py-12 px-6 text-center bg-white/70 border border-espresso/10 rounded-3xl shadow-card max-w-md mx-auto">
+      <div class="w-24 h-24 mx-auto mb-4 rounded-3xl bg-latte border border-espresso/10 flex items-center justify-center overflow-hidden shadow-sm">
+        <img
+          src="meowchef-icon.png"
+          alt="Ilustrasi MeowChef"
+          class="w-full h-full object-cover"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+        />
+        <span class="hidden text-5xl leading-none select-none" aria-hidden="true">🐱</span>
+      </div>
+      <h2 id="emptyStateTitle" class="text-lg font-bold text-espresso mb-1">Belum ada resep di sini</h2>
+      <p id="emptyStateDesc" class="text-sm text-cocoa mb-5">Salin resep favoritmu dari Google Gemini lalu tempelkan ke MeowChef.</p>
+      <button
+        id="btnEmptyAdd"
+        type="button"
+        class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-caramel text-white font-semibold text-sm hover:bg-caramel/90 transition shadow-sm active:scale-95"
+      >
+        <i data-lucide="sparkles" class="w-4 h-4"></i>
+        <span>+ Tambah Resep Pertama</span>
+      </button>
+    </section>
+  </main>
+
+  <!-- Mobile Floating Action Button (Nyaman Satu Tangan) -->
+  <button
+    id="btnOpenAddMobile"
+    type="button"
+    class="sm:hidden fixed bottom-5 right-5 z-30 flex items-center gap-2 px-5 py-3.5 rounded-full bg-espresso text-white font-bold text-sm shadow-lg hover:bg-espresso/95 active:scale-95 transition"
+  >
+    <i data-lucide="plus" class="w-5 h-5"></i>
+    <span>Tambah Resep</span>
+  </button>
+
+  <!-- ==================== MODAL: TAMBAH / EDIT RESEP ==================== -->
+  <div id="addRecipeModal" class="fixed inset-0 z-40 hidden bg-espresso/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-cream w-full sm:max-w-2xl max-h-[92vh] sm:rounded-3xl rounded-t-3xl shadow-2xl border border-espresso/10 flex flex-col overflow-hidden animate-slide-up">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 bg-white border-b border-espresso/10 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-latte flex items-center justify-center text-caramel">
+            <i data-lucide="chef-hat" class="w-4 h-4"></i>
+          </span>
+          <h2 id="addModalTitle" class="text-base sm:text-lg font-bold text-espresso">Tambah Resep Baru</h2>
+        </div>
+        <button type="button" onclick="closeAddModal()" class="p-2 rounded-xl text-cocoa hover:bg-latte transition" aria-label="Tutup">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Tabs: Tempel dari Gemini | Isi Manual -->
+      <div id="addModalTabs" class="px-5 pt-3 bg-white border-b border-espresso/10 flex gap-2">
+        <button
+          id="tabGeminiBtn"
+          type="button"
+          onclick="switchAddTab('gemini')"
+          class="flex-1 sm:flex-none px-4 py-2.5 text-sm font-semibold rounded-t-xl border-b-2 border-caramel text-caramel bg-cream/60 flex items-center justify-center gap-2 transition"
+        >
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>Tempel dari Gemini</span>
+        </button>
+        <button
+          id="tabManualBtn"
+          type="button"
+          onclick="switchAddTab('manual')"
+          class="flex-1 sm:flex-none px-4 py-2.5 text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-cocoa hover:text-espresso flex items-center justify-center gap-2 transition"
+        >
+          <i data-lucide="file-edit" class="w-4 h-4"></i>
+          <span>Isi Manual</span>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- Panel 1: Tempel dari Gemini -->
+        <div id="panelGemini" class="space-y-3">
+          <div class="p-3.5 rounded-2xl bg-latte/70 border border-espresso/10 text-xs sm:text-sm text-espresso flex items-start gap-2.5">
+            <i data-lucide="info" class="w-4 h-4 text-caramel shrink-0 mt-0.5"></i>
+            <p>Salin jawaban resep dari chat <strong>Google Gemini</strong> (format Markdown maupun teks biasa), lalu tempel di bawah dan klik <strong>Proses Teks</strong>.</p>
+          </div>
+
+          <textarea
+            id="geminiRawInput"
+            rows="9"
+            placeholder="Tempel teks resep dari Google Gemini di sini...&#10;&#10;Contoh:&#10;# Soto Ayam Lamongan&#10;Waktu: 45 menit | Porsi: 4 orang&#10;&#10;## Bahan-bahan:&#10;- 500 gr daging ayam&#10;- 2 liter air&#10;**Bumbu Halus:**&#10;- 6 siung bawang merah&#10;- 4 siung bawang putih&#10;&#10;## Cara Membuat:&#10;1. Rebus ayam selama 20 menit hingga empuk.&#10;2. Tumis bumbu halus selama 5 menit sampai harum."
+            class="w-full p-4 rounded-2xl bg-white border border-espresso/15 text-sm text-espresso placeholder:text-cocoa/50 focus:outline-none focus:ring-2 focus:ring-caramel/40 focus:border-caramel"
+          ></textarea>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onclick="fillGeminiExample()"
+              class="text-xs font-semibold text-caramel hover:underline flex items-center gap-1"
+            >
+              <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+              <span>Coba isi teks contoh</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="processGeminiText()"
+              class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-caramel text-white font-bold text-sm hover:bg-caramel/90 transition shadow-sm active:scale-95 ml-auto"
+            >
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Proses Teks</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel 2: Form Manual / Pratinjau Hasil Parsing -->
+        <form id="recipeForm" class="hidden space-y-4" onsubmit="handleSaveRecipe(event)">
+          <input type="hidden" id="editRecipeId" value="" />
+
+          <div>
+            <label for="inputTitle" class="block text-xs font-bold uppercase tracking-wider text-cocoa mb-1.5">Judul Resep *</label>
+            <input
+              id="inputTitle"
+              type="text"
+              required
+              placeholder="Misal: Ayam Kecap Rumahan"
+              class="w-full px-4 py-3 rounded-xl bg-white border border-espresso/15 text-sm font-semibold text-espresso focus:outline-none focus:ring-2 focus:ring-caramel/40"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="inputCategory" class="block text-xs font-bold uppercase tracking-wider text-cocoa mb-1.5">Kategori</label>
+              <select
+                id="inputCategory"
+                class="w-full px-3.5 py-3 rounded-xl bg-white border border-espresso/15 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-caramel/40"
+              >
+                <option value="Lauk">Lauk</option>
+                <option value="Sayur">Sayur</option>
+                <option value="Cemilan">Cemilan</option>
+                <option value="Minuman">Minuman</option>
+                <option value="Sarapan">Sarapan</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
+            </div>
+            <div>
+              <label for="inputCookTime" class="block text-xs font-bold uppercase tracking-wider text-cocoa mb-1.5">Estimasi Waktu</label>
+              <input
+                id="inputCookTime"
+                type="text"
+                placeholder="Misal: 30 menit"
+                class="w-full px-3.5 py-3 rounded-xl bg-white border border-espresso/15 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-caramel/40"
+              />
+            </div>
+            <div>
+              <label for="inputServings" class="block text-xs font-bold uppercase tracking-wider text-cocoa mb-1.5">Porsi</label>
+              <input
+                id="inputServings"
+                type="text"
+                placeholder="Misal: 3-4 porsi"
+                class="w-full px-3.5 py-3 rounded-xl bg-white border border-espresso/15 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-caramel/40"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="inputTags" class="block text-xs font-bold uppercase tracking-wider text-cocoa mb-1.5">Tag (pisahkan dengan koma)</label>
+            <input
+              id="inputTags"
+              type="text"
+              placeholder="Misal: rumahan, cepat, favorit keluarga"
+              class="w-full px-4 py-2.5 rounded-xl bg-white border border-espresso/15 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-caramel/40"
+            />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="inputIngredients" class="block text-xs font-bold uppercase tracking-wider text-cocoa">Daftar Bahan (satu per baris) *</label>
+              <span class="text-[11px] text-cocoa">Gunakan <code class="bg-latte px-1 rounded">## Subjudul</code> untuk kelompok bumbu</span>
+            </div>
+            <textarea
+              id="inputIngredients"
+              rows="6"
+              required
+              placeholder="500 gr daging ayam&#10;3 sdm kecap manis&#10;## Bumbu Halus&#10;5 siung bawang merah&#10;3 siung bawang putih"
+              class="w-full p-3.5 rounded-xl bg-white border border-espresso/15 text-sm text-espresso leading-relaxed focus:outline-none focus:ring-2 focus:ring-caramel/40"
+            ></textarea>
+          </div>
+
+          <div>
+            <label for="inputSteps" class="block text-xs font-bold uppercase tracking-wider text-cocoa mb-1.5">Langkah Memasak (satu langkah per baris) *</label>
+            <textarea
+              id="inputSteps"
+              rows="6"
+              required
+              placeholder="Tumis bumbu halus selama 3 menit hingga harum.&#10;Masukkan ayam, aduk hingga berubah warna.&#10;Tuang air dan kecap manis, masak 15 menit hingga kuah mengental."
+              class="w-full p-3.5 rounded-xl bg-white border border-espresso/15 text-sm text-espresso leading-relaxed focus:outline-none focus:ring-2 focus:ring-caramel/40"
+            ></textarea>
+          </div>
+
+          <div>
+            <label for="inputTips" class="block text-xs font-bold uppercase tracking-wider text-cocoa mb-1.5">Tips / Catatan Tambahan</label>
+            <textarea
+              id="inputTips"
+              rows="2"
+              placeholder="Sajikan hangat dengan nasi putih dan taburan bawang goreng..."
+              class="w-full p-3.5 rounded-xl bg-white border border-espresso/15 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-caramel/40"
+            ></textarea>
+          </div>
+
+          <div class="pt-2 flex items-center justify-end gap-2.5">
+            <button
+              type="button"
+              onclick="closeAddModal()"
+              class="px-4 py-3 rounded-xl bg-latte text-espresso font-semibold text-sm hover:bg-latte/80 transition"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-espresso text-white font-bold text-sm hover:bg-espresso/90 transition shadow-sm active:scale-95"
+            >
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span>Simpan Resep</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DETAIL RESEP ==================== -->
+  <div id="detailModal" class="fixed inset-0 z-40 hidden bg-espresso/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-cream w-full sm:max-w-3xl max-h-[94vh] sm:rounded-3xl rounded-t-3xl shadow-2xl border border-espresso/10 flex flex-col overflow-hidden animate-slide-up">
+      <!-- Detail Header -->
+      <div class="px-5 py-4 bg-white border-b border-espresso/10 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="detailCategoryBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-latte text-espresso shrink-0">Lauk</span>
+          <span id="detailStatusBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-caramel/15 text-caramel shrink-0">Wishlist</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnDetailFav" type="button" onclick="toggleDetailFavorite()" class="p-2 rounded-xl hover:bg-latte transition" title="Favorit">
+            <i data-lucide="heart" class="w-5 h-5"></i>
+          </button>
+          <button type="button" onclick="copyRecipeForWhatsApp()" class="p-2 rounded-xl text-espresso hover:bg-latte transition" title="Salin untuk WhatsApp">
+            <i data-lucide="share-2" class="w-5 h-5"></i>
+          </button>
+          <button type="button" onclick="openEditFromDetail()" class="p-2 rounded-xl text-espresso hover:bg-latte transition" title="Edit Resep">
+            <i data-lucide="pencil" class="w-5 h-5"></i>
+          </button>
+          <button type="button" onclick="confirmDeleteDetail()" class="p-2 rounded-xl text-red-600 hover:bg-red-50 transition" title="Hapus Resep">
+            <i data-lucide="trash-2" class="w-5 h-5"></i>
+          </button>
+          <button type="button" onclick="closeDetailModal()" class="p-2 rounded-xl text-cocoa hover:bg-latte transition" aria-label="Tutup">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Detail Body -->
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1">
+        <!-- Judul & Meta -->
+        <div class="space-y-3">
+          <h2 id="detailTitle" class="text-2xl sm:text-3xl font-extrabold text-espresso leading-tight"></h2>
+          <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-cocoa font-medium">
+            <span id="detailTime" class="inline-flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-espresso/10">
+              <i data-lucide="clock" class="w-4 h-4 text-caramel"></i> <span>-</span>
+            </span>
+            <span id="detailServings" class="inline-flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-espresso/10">
+              <i data-lucide="users" class="w-4 h-4 text-caramel"></i> <span>-</span>
+            </span>
+            <div id="detailTags" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- CTA Mulai Masak -->
+        <button
+          type="button"
+          onclick="openCookingMode()"
+          class="w-full py-4 px-6 rounded-2xl bg-caramel text-white font-extrabold text-base sm:text-lg shadow-soft hover:bg-caramel/95 active:scale-[0.99] transition flex items-center justify-center gap-3"
+        >
+          <i data-lucide="flame" class="w-6 h-6"></i>
+          <span>Mulai Masak (Mode Dapur)</span>
+        </button>
+
+        <!-- Bahan & Langkah -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+          <!-- Bahan -->
+          <div class="md:col-span-5 bg-white p-5 rounded-2xl border border-espresso/10 shadow-card space-y-3">
+            <h3 class="text-base font-bold text-espresso flex items-center gap-2">
+              <i data-lucide="shopping-basket" class="w-4 h-4 text-caramel"></i>
+              <span>Bahan-bahan</span>
+            </h3>
+            <ul id="detailIngredientsList" class="space-y-2 text-sm text-espresso"></ul>
+          </div>
+
+          <!-- Langkah -->
+          <div class="md:col-span-7 bg-white p-5 rounded-2xl border border-espresso/10 shadow-card space-y-3">
+            <h3 class="text-base font-bold text-espresso flex items-center gap-2">
+              <i data-lucide="list-ordered" class="w-4 h-4 text-caramel"></i>
+              <span>Cara Membuat</span>
+            </h3>
+            <ol id="detailStepsList" class="space-y-3 text-sm text-espresso leading-relaxed"></ol>
+          </div>
+        </div>
+
+        <!-- Tips -->
+        <div id="detailTipsBox" class="hidden p-4 rounded-2xl bg-latte/80 border border-espresso/10 space-y-1">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-caramel flex items-center gap-1.5">
+            <i data-lucide="lightbulb" class="w-4 h-4"></i>
+            <span>Tips & Saran Penyajian</span>
+          </h4>
+          <p id="detailTipsText" class="text-sm text-espresso leading-relaxed"></p>
+        </div>
+
+        <!-- Catatan Dapurku (Uji Coba & Rating) -->
+        <div class="bg-white p-5 rounded-2xl border border-espresso/10 shadow-card space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-bold text-espresso flex items-center gap-2">
+              <i data-lucide="notebook-pen" class="w-4 h-4 text-caramel"></i>
+              <span>Catatan Dapurku</span>
+            </h3>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-cocoa">Status:</span>
+              <button
+                id="btnDetailStatusToggle"
+                type="button"
+                onclick="toggleDetailStatus()"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold border transition"
+              ></button>
+            </div>
+          </div>
+
+          <!-- Rating Bintang -->
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-cocoa mr-1">Rating:</span>
+            <div id="detailRatingStars" class="flex items-center gap-1"></div>
+            <span id="detailRatingText" class="text-xs font-medium text-cocoa ml-2"></span>
+          </div>
+
+          <!-- Catatan Evaluasi -->
+          <div class="space-y-2">
+            <textarea
+              id="detailNotesInput"
+              rows="3"
+              placeholder="Tulis catatan hasil uji coba di sini (misal: garam dikurangi sedikit, anak-anak suka banget)..."
+              class="w-full p-3.5 rounded-xl bg-cream/60 border border-espresso/15 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-caramel/40"
+            ></textarea>
+            <div class="flex justify-end">
+              <button
+                type="button"
+                onclick="saveKitchenNotes()"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-espresso text-white font-semibold text-xs sm:text-sm hover:bg-espresso/90 transition active:scale-95"
+              >
+                <i data-lucide="check" class="w-4 h-4"></i>
+                <span>Simpan Catatan Dapurku</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FULLSCREEN: MODE MASAK (COOKING MODE) ==================== -->
+  <div id="cookingModeOverlay" class="fixed inset-0 z-50 hidden bg-cream flex flex-col">
+    <!-- Top Bar Cooking Mode -->
+    <header class="bg-espresso text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0 shadow-md">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          onclick="closeCookingMode()"
+          class="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition shrink-0"
+          aria-label="Keluar Mode Masak"
+        >
+          <i data-lucide="arrow-left" class="w-5 h-5"></i>
+        </button>
+        <div class="min-w-0">
+          <p class="text-[11px] uppercase tracking-wider text-latte/80 font-semibold">Mode Masak</p>
+          <h2 id="cookTitle" class="text-base sm:text-lg font-extrabold truncate"></h2>
+        </div>
+      </div>
+
+      <!-- Wake Lock Toggle -->
+      <button
+        id="btnWakeLock"
+        type="button"
+        onclick="toggleWakeLock()"
+        class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 transition shrink-0"
+      >
+        <i id="wakeLockIcon" data-lucide="sun" class="w-4 h-4"></i>
+        <span id="wakeLockLabel" class="hidden sm:inline">Jaga Layar Nyala</span>
+        <span id="wakeLockDot" class="w-2.5 h-2.5 rounded-full bg-white/40"></span>
+      </button>
+    </header>
+
+    <!-- Toolbar: Pengatur Porsi + Timer Manual -->
+    <div class="bg-latte border-b border-espresso/10 px-4 py-3 shrink-0">
+      <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <!-- Serving Scaler -->
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-espresso">Porsi:</span>
+          <div id="scalerButtons" class="inline-flex bg-white p-1 rounded-xl border border-espresso/10 shadow-sm">
+            <!-- Diisi via JS: 0.5x, 1x, 2x, 3x -->
+          </div>
+        </div>
+
+        <!-- Timer Manual -->
+        <form onsubmit="handleAddManualTimer(event)" class="flex items-center gap-1.5">
+          <span class="text-xs font-bold text-espresso hidden sm:inline">Timer:</span>
+          <input
+            id="manualTimerMinutes"
+            type="number"
+            min="1"
+            max="360"
+            placeholder="Menit"
+            class="w-20 px-2.5 py-1.5 rounded-xl bg-white border border-espresso/15 text-sm font-semibold text-espresso text-center focus:outline-none focus:ring-2 focus:ring-caramel"
+          />
+          <button
+            type="submit"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-caramel text-white text-xs sm:text-sm font-bold hover:bg-caramel/90 transition active:scale-95"
+          >
+            <i data-lucide="timer" class="w-4 h-4"></i>
+            <span>+ Timer</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Active Timers Dock -->
+    <div id="activeTimersBar" class="hidden bg-white border-b border-espresso/10 px-4 py-2.5 shrink-0">
+      <div id="activeTimersList" class="max-w-4xl mx-auto flex items-center gap-2.5 overflow-x-auto no-scrollbar"></div>
+    </div>
+
+    <!-- Cooking Content (Large Text, High Contrast) -->
+    <div class="flex-1 overflow-y-auto px-4 py-6">
+      <div class="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 pb-16">
+        <!-- Bahan Checklist -->
+        <section class="lg:col-span-5 bg-white p-5 sm:p-6 rounded-3xl border border-espresso/10 shadow-card space-y-4 h-fit">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xl font-extrabold text-espresso flex items-center gap-2">
+              <i data-lucide="shopping-basket" class="w-5 h-5 text-caramel"></i>
+              <span>Bahan-bahan</span>
+            </h3>
+            <span id="cookMultiplierBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-latte text-espresso">1x Porsi</span>
+          </div>
+          <ul id="cookIngredientsList" class="space-y-3"></ul>
+        </section>
+
+        <!-- Langkah Checklist + Auto Timer Pills -->
+        <section class="lg:col-span-7 bg-white p-5 sm:p-6 rounded-3xl border border-espresso/10 shadow-card space-y-4">
+          <h3 class="text-xl font-extrabold text-espresso flex items-center gap-2">
+            <i data-lucide="chef-hat" class="w-5 h-5 text-caramel"></i>
+            <span>Langkah Memasak</span>
+          </h3>
+          <ol id="cookStepsList" class="space-y-4"></ol>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PENGATURAN & SINKRONISASI ==================== -->
+  <div id="settingsModal" class="fixed inset-0 z-40 hidden bg-espresso/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-cream w-full sm:max-w-lg max-h-[90vh] sm:rounded-3xl rounded-t-3xl shadow-2xl border border-espresso/10 flex flex-col overflow-hidden animate-slide-up">
+      <div class="px-5 py-4 bg-white border-b border-espresso/10 flex items-center justify-between">
+        <h2 class="text-lg font-bold text-espresso flex items-center gap-2">
+          <i data-lucide="settings" class="w-5 h-5 text-caramel"></i>
+          <span>Pengaturan & Cadangan</span>
+        </h2>
+        <button type="button" onclick="closeSettingsModal()" class="p-2 rounded-xl text-cocoa hover:bg-latte transition" aria-label="Tutup">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5">
+        <!-- Sinkronisasi Firebase -->
+        <div class="bg-white p-4 rounded-2xl border border-espresso/10 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-espresso flex items-center gap-2">
+              <i data-lucide="cloud" class="w-4 h-4 text-caramel"></i>
+              <span>Sinkronisasi Cloud (Firebase)</span>
+            </h3>
+            <span id="firebaseStatusPill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-latte text-cocoa">Lokal</span>
+          </div>
+          <p id="firebaseStatusDesc" class="text-xs text-cocoa leading-relaxed">
+            Data otomatis tersimpan di perangkat ini. Masuk dengan Google untuk sinkronisasi antar perangkat.
+          </p>
+          <div id="authUserBox" class="hidden flex items-center justify-between p-3 rounded-xl bg-latte/70">
+            <div class="min-w-0">
+              <p id="authUserName" class="text-sm font-bold text-espresso truncate"></p>
+              <p id="authUserEmail" class="text-xs text-cocoa truncate"></p>
+            </div>
+            <button
+              type="button"
+              onclick="signOutFirebase()"
+              class="px-3 py-1.5 rounded-xl bg-white border border-espresso/15 text-xs font-bold text-espresso hover:bg-latte transition shrink-0"
+            >
+              Keluar
+            </button>
+          </div>
+          <button
+            id="btnGoogleSignIn"
+            type="button"
+            onclick="signInWithGoogle()"
+            class="w-full py-2.5 px-4 rounded-xl bg-espresso text-white font-semibold text-sm hover:bg-espresso/90 transition flex items-center justify-center gap-2"
+          >
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>Masuk dengan Google</span>
+          </button>
+        </div>
+
+        <!-- Backup JSON -->
+        <div class="bg-white p-4 rounded-2xl border border-espresso/10 space-y-3">
+          <h3 class="text-sm font-bold text-espresso flex items-center gap-2">
+            <i data-lucide="file-json" class="w-4 h-4 text-caramel"></i>
+            <span>Cadangan Manual (JSON)</span>
+          </h3>
+          <p class="text-xs text-cocoa">Ekspor seluruh koleksi resep beserta catatan dapur ke file JSON, atau impor kembali kapan saja.</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onclick="exportRecipesJSON()"
+              class="py-2.5 px-3 rounded-xl bg-latte text-espresso font-bold text-xs sm:text-sm hover:bg-latte/80 transition flex items-center justify-center gap-2"
+            >
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Export JSON</span>
+            </button>
+            <label class="py-2.5 px-3 rounded-xl bg-caramel text-white font-bold text-xs sm:text-sm hover:bg-caramel/90 transition flex items-center justify-center gap-2 cursor-pointer">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              <span>Import JSON</span>
+              <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" onchange="handleImportJSON(event)" />
+            </label>
+          </div>
+        </div>
+
+        <p class="text-center text-xs text-cocoa">MeowChef v1.0 • Cafe Warm Minimalist</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: KONFIRMASI IN-PAGE (Pengganti confirm()) ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-espresso/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-espresso/10 space-y-4 animate-slide-up">
+      <div class="flex items-start gap-3">
+        <div id="confirmIconBox" class="w-10 h-10 rounded-2xl bg-caramel/15 text-caramel flex items-center justify-center shrink-0">
+          <i data-lucide="alert-circle" class="w-5 h-5"></i>
+        </div>
+        <div class="space-y-1">
+          <h3 id="confirmTitle" class="text-base font-bold text-espresso">Konfirmasi</h3>
+          <p id="confirmMessage" class="text-sm text-cocoa leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button
+          id="confirmCancelBtn"
+          type="button"
+          class="px-4 py-2.5 rounded-xl bg-latte text-espresso font-semibold text-sm hover:bg-latte/80 transition"
+        >
+          Batal
+        </button>
+        <button
+          id="confirmOkBtn"
+          type="button"
+          class="px-4 py-2.5 rounded-xl bg-espresso text-white font-bold text-sm hover:bg-espresso/90 transition"
+        >
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toastContainer" class="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 pointer-events-none w-[90%] max-w-sm"></div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // KONFIGURASI FIREBASE (Isi dengan kredensial proyek Firebase Anda)
+    // Jika dibiarkan default, MeowChef tetap berjalan penuh dengan localStorage.
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const STORAGE_KEY = 'meowchef_recipes_v1';
+    const CATEGORIES = ['Semua', 'Lauk', 'Sayur', 'Cemilan', 'Minuman', 'Sarapan', 'Lainnya'];
+    const STATUS_FILTERS = ['Semua', 'Wishlist', 'Sudah Dicoba', 'Favorit'];
+
+    // State Aplikasi
+    let recipes = [];
+    let activeCategory = 'Semua';
+    let activeStatus = 'Semua';
+    let searchQuery = '';
+    let currentDetailId = null;
+
+    // State Cooking Mode
+    let cookMultiplier = 1;
+    let checkedIngredients = new Set();
+    let checkedSteps = new Set();
+    let wakeLockSentinel = null;
+    let isWakeLockDesired = false;
+    let activeTimers = []; // { id, label, totalSeconds, remainingSeconds, running, ringing, intervalId }
+
+    // State Firebase
+    let firebaseReady = false;
+    let firebaseAuth = null;
+    let firebaseDb = null;
+    let currentUser = null;
+
+    // ==================== RESEP CONTOH BAWAAN ====================
+    function getDefaultSampleRecipe() {
+      return {
+        id: 'sample-ayam-kecap-1',
+        title: 'Ayam Kecap Rumahan',
+        category: 'Lauk',
+        cookTime: '35 menit',
+        servings: '4 porsi',
+        tags: ['rumahan', 'favorit keluarga', 'manis gurih'],
+        ingredients: [
+          '500 gr daging ayam, potong menjadi 8 bagian',
+          '1/2 buah jeruk nipis',
+          '4 sdm kecap manis',
+          '1 sdm saus tiram',
+          '200 ml air matang',
+          '2 sdm minyak goreng untuk menumis',
+          '## Bumbu Iris & Tumis',
+          '5 siung bawang merah, iris tipis',
+          '3 siung bawang putih, cincang halus',
+          '1/2 buah bawang bombay, iris memanjang',
+          '2 lembar daun salam',
+          '1 ruas jahe, memarkan',
+          '1/2 sdt lada bubuk',
+          '1/2 sdt garam'
+        ],
+        steps: [
+          'Lumuri ayam dengan perasan jeruk nipis dan sedikit garam, diamkan selama 10 menit lalu bilas bersih.',
+          'Panaskan minyak di wajan, tumis bawang merah, bawang putih, jahe, dan daun salam selama 3 menit hingga harum.',
+          'Masukkan potongan ayam, aduk rata dan masak sekitar 5 menit sampai permukaannya berubah warna.',
+          'Tuang kecap manis, saus tiram, lada bubuk, dan air. Aduk perlahan hingga bumbu merata.',
+          'Tutup wajan dan masak dengan api kecil selama 15 menit hingga ayam empuk dan kuah mengental.',
+          'Masukkan irisan bawang bombay, aduk sebentar selama 2 menit sampai layu lalu koreksi rasa sebelum diangkat.'
+        ],
+        tips: 'Taburi bawang merah goreng di atasnya saat disajikan bersama nasi putih hangat agar makin nikmat.',
+        status: 'Wishlist',
+        favorite: true,
+        rating: 5,
+        notes: 'Resep contoh bawaan MeowChef. Siap dicoba di Mode Masak!',
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      };
+    }
+
+    // ==================== INISIALISASI ====================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadLocalRecipes();
+      initFirebase();
+      bindGlobalEvents();
+      renderFilters();
+      renderRecipeGrid();
+      lucide.createIcons();
+    });
+
+    function bindGlobalEvents() {
+      const searchInput = document.getElementById('searchInput');
+      const btnClearSearch = document.getElementById('btnClearSearch');
+
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        btnClearSearch.classList.toggle('hidden', !searchQuery);
+        renderRecipeGrid();
+      });
+
+      btnClearSearch.addEventListener('click', () => {
+        searchInput.value = '';
+        searchQuery = '';
+        btnClearSearch.classList.add('hidden');
+        renderRecipeGrid();
+        searchInput.focus();
+      });
+
+      document.getElementById('btnOpenAddDesktop').addEventListener('click', () => openAddModal());
+      document.getElementById('btnOpenAddMobile').addEventListener('click', () => openAddModal());
+      document.getElementById('btnEmptyAdd').addEventListener('click', () => openAddModal());
+      document.getElementById('btnOpenSettings').addEventListener('click', () => openSettingsModal());
+
+      // Re-acquire Wake Lock when returning to tab
+      document.addEventListener('visibilitychange', async () => {
+        if (document.visibilityState === 'visible' && isWakeLockDesired && !document.getElementById('cookingModeOverlay').classList.contains('hidden')) {
+          await requestWakeLock();
+        }
+      });
+    }
+
+    // ==================== PENYIMPANAN (localStorage & Firestore) ====================
+    function loadLocalRecipes() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw === null) {
+          recipes = [getDefaultSampleRecipe()];
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes));
+        } else {
+          const parsed = JSON.parse(raw);
+          recipes = Array.isArray(parsed) ? parsed : [];
+        }
+      } catch (err) {
+        console.error('Gagal membaca localStorage:', err);
+        recipes = [getDefaultSampleRecipe()];
+      }
+    }
+
+    async function persistRecipes() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes));
+      } catch (err) {
+        console.error('Gagal menyimpan ke localStorage:', err);
+      }
+
+      if (firebaseReady && currentUser && firebaseDb) {
+        try {
+          await firebaseDb
+            .collection('users')
+            .doc(currentUser.uid)
+            .collection('appData')
+            .doc('meowchef')
+            .set({
+              recipes: recipes,
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+        } catch (err) {
+          console.error('Gagal sinkronisasi ke Firestore:', err);
+          showToast('Tersimpan lokal (sinkronisasi cloud tertunda)', 'info');
+        }
+      }
+    }
+
+    // ==================== FIREBASE AUTH & FIRESTORE ====================
+    function isFirebaseConfigured() {
+      return (
+        firebaseConfig &&
+        firebaseConfig.apiKey &&
+        !firebaseConfig.apiKey.startsWith('YOUR_') &&
+        firebaseConfig.projectId &&
+        !firebaseConfig.projectId.startsWith('YOUR_')
+      );
+    }
+
+    function initFirebase() {
+      if (!isFirebaseConfigured() || typeof firebase === 'undefined') {
+        updateSyncUI(false, null);
+        return;
+      }
+
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        firebaseAuth = firebase.auth();
+        firebaseDb = firebase.firestore();
+        firebaseReady = true;
+
+        firebaseAuth.onAuthStateChanged(async (user) => {
+          currentUser = user;
+          updateSyncUI(true, user);
+          if (user) {
+            await syncFromCloudOnLogin(user);
+          }
+        });
+      } catch (err) {
+        console.warn('Firebase gagal diinisialisasi:', err);
+        firebaseReady = false;
+        updateSyncUI(false, null);
+      }
+    }
+
+    async function syncFromCloudOnLogin(user) {
+      try {
+        const docRef = firebaseDb.collection('users').doc(user.uid).collection('appData').doc('meowchef');
+        const snap = await docRef.get();
+        if (snap.exists && Array.isArray(snap.data().recipes) && snap.data().recipes.length > 0) {
+          recipes = snap.data().recipes;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes));
+          renderRecipeGrid();
+          showToast('Resep berhasil disinkronkan dari Cloud', 'success');
+        } else if (recipes.length > 0) {
+          await docRef.set({
+            recipes: recipes,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          showToast('Resep lokal diunggah ke Cloud', 'success');
+        }
+      } catch (err) {
+        console.error('Error sinkronisasi Cloud:', err);
+      }
+    }
+
+    async function signInWithGoogle() {
+      if (!firebaseReady || !firebaseAuth) {
+        showToast('Isi kredensial firebaseConfig di kode terlebih dahulu.', 'info');
+        return;
+      }
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        await firebaseAuth.signInWithPopup(provider);
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal masuk dengan Google: ' + (err.message || 'Coba lagi'), 'error');
+      }
+    }
+
+    async function signOutFirebase() {
+      if (!firebaseAuth) return;
+      try {
+        await firebaseAuth.signOut();
+        showToast('Berhasil keluar. Mode lokal aktif.', 'info');
+      } catch (err) {
+        showToast('Gagal keluar akun.', 'error');
+      }
+    }
+
+    function updateSyncUI(configured, user) {
+      const syncBadge = document.getElementById('syncBadge');
+      const statusPill = document.getElementById('firebaseStatusPill');
+      const statusDesc = document.getElementById('firebaseStatusDesc');
+      const authUserBox = document.getElementById('authUserBox');
+      const btnGoogleSignIn = document.getElementById('btnGoogleSignIn');
+
+      if (!configured) {
+        syncBadge.innerHTML = '<i data-lucide="hard-drive" class="w-3 h-3"></i> Lokal';
+        statusPill.textContent = 'Mode Lokal';
+        statusDesc.textContent = 'Kredensial Firebase belum diisi. Semua resep tersimpan aman di browser (localStorage).';
+        authUserBox.classList.add('hidden');
+        btnGoogleSignIn.classList.remove('hidden');
+      } else if (user) {
+        syncBadge.innerHTML = '<i data-lucide="cloud-check" class="w-3 h-3 text-caramel"></i> Cloud Aktif';
+        statusPill.textContent = 'Tersinkron';
+        statusDesc.textContent = 'Resep otomatis tersinkronisasi ke akun Google Anda.';
+        document.getElementById('authUserName').textContent = user.displayName || 'Pengguna MeowChef';
+        document.getElementById('authUserEmail').textContent = user.email || '';
+        authUserBox.classList.remove('hidden');
+        btnGoogleSignIn.classList.add('hidden');
+      } else {
+        syncBadge.innerHTML = '<i data-lucide="hard-drive" class="w-3 h-3"></i> Lokal';
+        statusPill.textContent = 'Belum Login';
+        statusDesc.textContent = 'Masuk dengan Google untuk menyinkronkan resep ke Cloud Firestore.';
+        authUserBox.classList.add('hidden');
+        btnGoogleSignIn.classList.remove('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    // ==================== PARSER SMART PASTE GOOGLE GEMINI ====================
+    function parseGeminiRecipe(rawText) {
+      const lines = rawText.replace(/\r\n/g, '\n').split('\n');
+      let title = '';
+      let cookTime = '';
+      let servings = '';
+      const ingredients = [];
+      const steps = [];
+      const tipsLines = [];
+
+      let currentSection = 'header'; // header | ingredients | steps | tips
+
+      const cleanMarkdown = (str) => {
+        return str
+          .replace(/^#+\s*/, '')
+          .replace(/\*\*(.*?)\*\*/g, '$1')
+          .replace(/__(.*?)__/g, '$1')
+          .replace(/^\s*[-*•]\s+/, '')
+          .replace(/^\s*\d+[.)]\s+/, '')
+          .trim();
+      };
+
+      const isSectionHeader = (line) => {
+        const stripped = line.replace(/^#+\s*/, '').replace(/\*\*/g, '').replace(/:$/, '').trim().toLowerCase();
+        if (/^(bahan|bahan-bahan|bahan utama|komposisi|ingredients?)/.test(stripped) && stripped.length < 40) {
+          return 'ingredients';
+        }
+        if (/^(cara membuat|cara memasak|langkah|langkah-langkah|instruksi|proses|steps?|directions?)/.test(stripped) && stripped.length < 45) {
+          return 'steps';
+        }
+        if (/^(tips|catatan|saran penyajian|note|notes)/.test(stripped) && stripped.length < 40) {
+          return 'tips';
+        }
+        return null;
+      };
+
+      for (let i = 0; i < lines.length; i++) {
+        const rawLine = lines[i].trim();
+        if (!rawLine) continue;
+
+        // Cek apakah baris adalah header bagian utama
+        const detectedSection = isSectionHeader(rawLine);
+        if (detectedSection) {
+          currentSection = detectedSection;
+          // Jika header tersebut misalnya "Bumbu Halus:" padahal belum ada section, atau sub-bagian bahan:
+          continue;
+        }
+
+        // Deteksi metadata waktu & porsi di bagian atas atau baris info
+        if (currentSection === 'header' || /waktu|estimasi|durasi|porsi|untuk\s+\d+/i.test(rawLine)) {
+          if (!cookTime) {
+            const timeMatch = rawLine.match(/(?:waktu(?:\s+memasak|\s+masak)?|estimasi|durasi|total\s+waktu)\s*[:\-]?\s*([^\n|•]+)/i);
+            if (timeMatch) {
+              cookTime = cleanMarkdown(timeMatch[1]).split('|')[0].trim();
+            } else if (currentSection === 'header') {
+              const inlineTime = rawLine.match(/(\d+(?:\s*-\s*\d+)?\s*(?:jam|menit|mnt))/i);
+              if (inlineTime && rawLine.length < 70) cookTime = inlineTime[1].trim();
+            }
+          }
+          if (!servings) {
+            const servMatch = rawLine.match(/(?:porsi|hasil|penyajian)\s*[:\-]?\s*([^\n|•]+)/i);
+            if (servMatch) {
+              servings = cleanMarkdown(servMatch[1]).split('|')[0].trim();
+            } else if (currentSection === 'header') {
+              const inlineServ = rawLine.match(/(\d+(?:\s*-\s*\d+)?\s*(?:porsi|orang|buah|pincuk|mangkok))/i);
+              if (inlineServ && rawLine.length < 70) servings = inlineServ[1].trim();
+            }
+          }
+        }
+
+        // Ambil judul dari heading pertama atau baris non-meta pertama
+        if (currentSection === 'header') {
+          const isMetaLine = /^(waktu|estimasi|durasi|porsi|hasil|tingkat kesulitan|kategori)\s*[:\-]/i.test(cleanMarkdown(rawLine));
+          if (!title && !isMetaLine) {
+            title = cleanMarkdown(rawLine).replace(/:$/, '');
+            continue;
+          }
+          continue;
+        }
+
+        // Proses isi Bahan (pertahankan sub-judul seperti "Bumbu Halus:", "**Bahan Pelengkap:**", "### Sambal")
+        if (currentSection === 'ingredients') {
+          const isMdHeading = /^#{2,4}\s+/.test(rawLine);
+          const isBoldColon = /^\*\*[^*]+:?\*\*:?$/.test(rawLine) || /^[^0-9\-*•]+:\s*$/.test(rawLine);
+          if (isMdHeading || isBoldColon) {
+            const subTitle = cleanMarkdown(rawLine).replace(/:$/, '');
+            if (subTitle) {
+              ingredients.push(`## ${subTitle}`);
+            }
+          } else {
+            const item = cleanMarkdown(rawLine);
+            if (item) ingredients.push(item);
+          }
+        } else if (currentSection === 'steps') {
+          // Lewati sub-heading opsional atau gabungkan rapi
+          const stepText = cleanMarkdown(rawLine);
+          if (stepText) steps.push(stepText);
+        } else if (currentSection === 'tips') {
+          const tipText = cleanMarkdown(rawLine);
+          if (tipText) tipsLines.push(tipText);
+        }
+      }
+
+      // Tebak kategori otomatis berdasarkan judul & bahan
+      const combined = (title + ' ' + ingredients.join(' ')).toLowerCase();
+      let category = 'Lainnya';
+      if (/ayam|ikan|daging|sapi|telur|udang|tempe|tahu|lele|rendang|soto|semur|bakso/.test(combined)) {
+        category = 'Lauk';
+      } else if (/sayur|sop|tumis|bayam|kangkung|capcay|lodeh|asem/.test(combined)) {
+        category = 'Sayur';
+      } else if (/kue|bolu|puding|pisang goreng|bakwan|cemilan|camilan|martabak|cookies/.test(combined)) {
+        category = 'Cemilan';
+      } else if (/es |jus|teh|kopi|sirup|wedang|smoothie|minuman/.test(combined)) {
+        category = 'Minuman';
+      } else if (/bubur|roti|oat|nasi goreng|sarapan|omelet/.test(combined)) {
+        category = 'Sarapan';
+      }
+
+      return {
+        title: title || 'Resep Baru dari Gemini',
+        category,
+        cookTime: cookTime || '30 menit',
+        servings: servings || '2-3 porsi',
+        ingredients,
+        steps,
+        tips: tipsLines.join(' ')
+      };
+    }
+
+    // ==================== RENDER FILTER & GRID RESEP ====================
+    function renderFilters() {
+      const catBar = document.getElementById('categoryFilterBar');
+      catBar.innerHTML = CATEGORIES.map((cat) => {
+        const active = activeCategory === cat;
+        return `
+          <button
+            type="button"
+            onclick="setCategoryFilter('${cat}')"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition ${
+              active
+                ? 'bg-espresso text-white shadow-sm'
+                : 'bg-white text-cocoa border border-espresso/10 hover:bg-latte'
+            }"
+          >${cat}</button>
+        `;
+      }).join('');
+
+      const statusBar = document.getElementById('statusFilterBar');
+      statusBar.innerHTML = STATUS_FILTERS.map((st) => {
+        const active = activeStatus === st;
+        return `
+          <button
+            type="button"
+            onclick="setStatusFilter('${st}')"
+            class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+              active
+                ? 'bg-caramel text-white shadow-sm'
+                : 'bg-latte/70 text-espresso hover:bg-latte'
+            }"
+          >${st === 'Semua' ? 'Semua Status' : st}</button>
+        `;
+      }).join('');
+    }
+
+    function setCategoryFilter(cat) {
+      activeCategory = cat;
+      renderFilters();
+      renderRecipeGrid();
+    }
+
+    function setStatusFilter(st) {
+      activeStatus = st;
+      renderFilters();
+      renderRecipeGrid();
+    }
+
+    function getFilteredRecipes() {
+      const q = searchQuery.trim().toLowerCase();
+      return recipes.filter((r) => {
+        if (activeCategory !== 'Semua' && r.category !== activeCategory) return false;
+        if (activeStatus === 'Wishlist' && r.status !== 'Wishlist') return false;
+        if (activeStatus === 'Sudah Dicoba' && r.status !== 'Sudah Dicoba') return false;
+        if (activeStatus === 'Favorit' && !r.favorite) return false;
+
+        if (q) {
+          const inTitle = (r.title || '').toLowerCase().includes(q);
+          const inTags = (r.tags || []).some((t) => t.toLowerCase().includes(q));
+          const inIngredients = (r.ingredients || []).some((ing) => ing.toLowerCase().includes(q));
+          if (!inTitle && !inTags && !inIngredients) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderRecipeGrid() {
+      const grid = document.getElementById('recipeGrid');
+      const empty = document.getElementById('emptyState');
+      const countLabel = document.getElementById('recipeCountLabel');
+      const filtered = getFilteredRecipes();
+
+      countLabel.textContent = `${filtered.length} resep`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        if (recipes.length > 0) {
+          document.getElementById('emptyStateTitle').textContent = 'Resep tidak ditemukan';
+          document.getElementById('emptyStateDesc').textContent = 'Coba ubah kata kunci pencarian bahan atau reset filter kategori/status.';
+        } else {
+          document.getElementById('emptyStateTitle').textContent = 'Belum ada resep di sini';
+          document.getElementById('emptyStateDesc').textContent = 'Salin resep favoritmu dari Google Gemini lalu tempelkan ke MeowChef.';
+        }
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = filtered.map((r) => {
+        const ingCount = (r.ingredients || []).filter((i) => !i.startsWith('## ')).length;
+        const stars = Array.from({ length: 5 }, (_, idx) => {
+          const filled = idx < (r.rating || 0);
+          return `<i data-lucide="star" class="w-3.5 h-3.5 ${filled ? 'fill-amberstar text-amberstar' : 'text-espresso/20'}"></i>`;
+        }).join('');
+
+        return `
+          <article
+            onclick="openDetailModal('${r.id}')"
+            class="group bg-white rounded-3xl p-5 border border-espresso/10 shadow-card hover:shadow-soft hover:-translate-y-0.5 transition cursor-pointer flex flex-col justify-between gap-4"
+          >
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-latte text-espresso">${escapeHtml(r.category || 'Lainnya')}</span>
+                <div class="flex items-center gap-1.5">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                    r.status === 'Sudah Dicoba'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-caramel/15 text-caramel'
+                  }">${escapeHtml(r.status || 'Wishlist')}</span>
+                  ${r.favorite ? '<i data-lucide="heart" class="w-4 h-4 fill-caramel text-caramel"></i>' : ''}
+                </div>
+              </div>
+
+              <h3 class="text-lg font-extrabold text-espresso group-hover:text-caramel transition line-clamp-2 leading-snug">
+                ${escapeHtml(r.title)}
+              </h3>
+
+              <div class="flex items-center gap-1">${stars}</div>
+            </div>
+
+            <div class="pt-3 border-t border-espresso/10 flex items-center justify-between text-xs font-medium text-cocoa">
+              <span class="inline-flex items-center gap-1.5">
+                <i data-lucide="clock" class="w-3.5 h-3.5 text-caramel"></i>
+                ${escapeHtml(r.cookTime || '-')}
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <i data-lucide="shopping-basket" class="w-3.5 h-3.5 text-caramel"></i>
+                ${ingCount} bahan
+              </span>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // ==================== MODAL TAMBAH / EDIT RESEP ====================
+    function openAddModal(editRecipe = null) {
+      const modal = document.getElementById('addRecipeModal');
+      const form = document.getElementById('recipeForm');
+      form.reset();
+      document.getElementById('geminiRawInput').value = '';
+
+      if (editRecipe) {
+        document.getElementById('addModalTitle').textContent = 'Edit Resep';
+        document.getElementById('editRecipeId').value = editRecipe.id;
+        document.getElementById('inputTitle').value = editRecipe.title || '';
+        document.getElementById('inputCategory').value = editRecipe.category || 'Lainnya';
+        document.getElementById('inputCookTime').value = editRecipe.cookTime || '';
+        document.getElementById('inputServings').value = editRecipe.servings || '';
+        document.getElementById('inputTags').value = (editRecipe.tags || []).join(', ');
+        document.getElementById('inputIngredients').value = (editRecipe.ingredients || []).join('\n');
+        document.getElementById('inputSteps').value = (editRecipe.steps || []).join('\n');
+        document.getElementById('inputTips').value = editRecipe.tips || '';
+        switchAddTab('manual');
+      } else {
+        document.getElementById('addModalTitle').textContent = 'Tambah Resep Baru';
+        document.getElementById('editRecipeId').value = '';
+        switchAddTab('gemini');
+      }
+
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeAddModal() {
+      document.getElementById('addRecipeModal').classList.add('hidden');
+    }
+
+    function switchAddTab(tab) {
+      const tabGemini = document.getElementById('tabGeminiBtn');
+      const tabManual = document.getElementById('tabManualBtn');
+      const panelGemini = document.getElementById('panelGemini');
+      const form = document.getElementById('recipeForm');
+
+      if (tab === 'gemini') {
+        tabGemini.classList.add('border-caramel', 'text-caramel', 'bg-cream/60');
+        tabGemini.classList.remove('border-transparent', 'text-cocoa');
+        tabManual.classList.remove('border-caramel', 'text-caramel', 'bg-cream/60');
+        tabManual.classList.add('border-transparent', 'text-cocoa');
+        panelGemini.classList.remove('hidden');
+        form.classList.add('hidden');
+      } else {
+        tabManual.classList.add('border-caramel', 'text-caramel', 'bg-cream/60');
+        tabManual.classList.remove('border-transparent', 'text-cocoa');
+        tabGemini.classList.remove('border-caramel', 'text-caramel', 'bg-cream/60');
+        tabGemini.classList.add('border-transparent', 'text-cocoa');
+        panelGemini.classList.add('hidden');
+        form.classList.remove('hidden');
+      }
+    }
+
+    function fillGeminiExample() {
+      document.getElementById('geminiRawInput').value = `# Nasi Goreng Kampung Spesial
+Estimasi Waktu: 20 menit | Porsi: 2 porsi
+
+## Bahan-bahan:
+- 2 piring nasi putih dingin
+- 2 butir telur ayam, kocok lepas
+- 100 gr daging ayam suwir
+- 2 sdm kecap manis
+- 1 sdm saus tiram
+**Bumbu Halus:**
+- 5 siung bawang merah
+- 3 siung bawang putih
+- 4 buah cabai merah keriting
+- 1/2 sdt terasi bakar
+- 1/2 sdt garam
+
+## Cara Membuat:
+1. Panaskan 2 sdm minyak goreng, buat telur orak-arik selama 2 menit lalu sisihkan.
+2. Tumis bumbu halus selama 4 menit hingga harum dan matang.
+3. Masukkan ayam suwir dan nasi putih, aduk rata dengan api besar.
+4. Tambahkan kecap manis dan saus tiram, masak sambil diaduk selama 5 menit hingga berasap.
+5. Masukkan telur orak-arik, aduk sebentar dan sajikan.
+
+## Tips:
+Gunakan nasi dingin sisa semalam agar tekstur nasi goreng tidak lembek.`;
+    }
+
+    function processGeminiText() {
+      const raw = document.getElementById('geminiRawInput').value.trim();
+      if (!raw) {
+        showToast('Tempelkan teks resep dari Gemini terlebih dahulu.', 'error');
+        return;
+      }
+
+      const parsed = parseGeminiRecipe(raw);
+      document.getElementById('inputTitle').value = parsed.title;
+      document.getElementById('inputCategory').value = parsed.category;
+      document.getElementById('inputCookTime').value = parsed.cookTime;
+      document.getElementById('inputServings').value = parsed.servings;
+      document.getElementById('inputIngredients').value = parsed.ingredients.join('\n');
+      document.getElementById('inputSteps').value = parsed.steps.join('\n');
+      document.getElementById('inputTips').value = parsed.tips;
+
+      switchAddTab('manual');
+      showToast('Teks berhasil diproses! Silakan periksa sebelum menyimpan.', 'success');
+    }
+
+    async function handleSaveRecipe(e) {
+      e.preventDefault();
+      const id = document.getElementById('editRecipeId').value;
+      const title = document.getElementById('inputTitle').value.trim();
+      const category = document.getElementById('inputCategory').value;
+      const cookTime = document.getElementById('inputCookTime').value.trim() || '-';
+      const servings = document.getElementById('inputServings').value.trim() || '-';
+      const tags = document.getElementById('inputTags').value
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean);
+      const ingredients = document.getElementById('inputIngredients').value
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean);
+      const steps = document.getElementById('inputSteps').value
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean);
+      const tips = document.getElementById('inputTips').value.trim();
+
+      if (!title || ingredients.length === 0 || steps.length === 0) {
+        showToast('Judul, bahan, dan langkah memasak wajib diisi.', 'error');
+        return;
+      }
+
+      if (id) {
+        const idx = recipes.findIndex((r) => r.id === id);
+        if (idx !== -1) {
+          recipes[idx] = {
+            ...recipes[idx],
+            title,
+            category,
+            cookTime,
+            servings,
+            tags,
+            ingredients,
+            steps,
+            tips,
+            updatedAt: Date.now()
+          };
+        }
+        showToast('Perubahan resep disimpan!', 'success');
+      } else {
+        const newRecipe = {
+          id: 'rcp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          title,
+          category,
+          cookTime,
+          servings,
+          tags,
+          ingredients,
+          steps,
+          tips,
+          status: 'Wishlist',
+          favorite: false,
+          rating: 0,
+          notes: '',
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        };
+        recipes.unshift(newRecipe);
+        showToast('Resep baru berhasil disimpan!', 'success');
+      }
+
+      await persistRecipes();
+      closeAddModal();
+      renderRecipeGrid();
+      if (id && currentDetailId === id) {
+        openDetailModal(id);
+      }
+    }
+
+    // ==================== MODAL DETAIL RESEP & CATATAN DAPURKU ====================
+    function openDetailModal(id) {
+      const r = recipes.find((item) => item.id === id);
+      if (!r) return;
+      currentDetailId = id;
+
+      document.getElementById('detailCategoryBadge').textContent = r.category || 'Lainnya';
+      document.getElementById('detailTitle').textContent = r.title;
+      document.getElementById('detailTime').querySelector('span').textContent = r.cookTime || '-';
+      document.getElementById('detailServings').querySelector('span').textContent = r.servings || '-';
+
+      // Tags
+      const tagsContainer = document.getElementById('detailTags');
+      tagsContainer.innerHTML = (r.tags || []).map((t) =>
+        `<span class="px-2.5 py-1 rounded-xl bg-latte/70 text-espresso text-xs font-medium">#${escapeHtml(t)}</span>`
+      ).join('');
+
+      // Ingredients
+      const ingList = document.getElementById('detailIngredientsList');
+      ingList.innerHTML = (r.ingredients || []).map((line) => {
+        if (line.startsWith('## ')) {
+          return `<li class="pt-2 pb-1 text-xs font-extrabold uppercase tracking-wider text-caramel border-b border-espresso/10">${escapeHtml(line.slice(3))}</li>`;
+        }
+        return `<li class="flex items-start gap-2"><span class="w-1.5 h-1.5 rounded-full bg-caramel mt-2 shrink-0"></span><span>${escapeHtml(line)}</span></li>`;
+      }).join('');
+
+      // Steps
+      const stepsList = document.getElementById('detailStepsList');
+      stepsList.innerHTML = (r.steps || []).map((step, idx) => `
+        <li class="flex items-start gap-3">
+          <span class="w-6 h-6 rounded-full bg-latte text-espresso font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+          <span>${escapeHtml(step)}</span>
+        </li>
+      `).join('');
+
+      // Tips
+      const tipsBox = document.getElementById('detailTipsBox');
+      if (r.tips) {
+        document.getElementById('detailTipsText').textContent = r.tips;
+        tipsBox.classList.remove('hidden');
+      } else {
+        tipsBox.classList.add('hidden');
+      }
+
+      // Status, Fav, Rating, Notes
+      renderDetailMeta(r);
+
+      document.getElementById('detailModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function renderDetailMeta(r) {
+      const statusBadge = document.getElementById('detailStatusBadge');
+      statusBadge.textContent = r.status || 'Wishlist';
+      statusBadge.className = `px-2.5 py-1 rounded-full text-xs font-semibold shrink-0 ${
+        r.status === 'Sudah Dicoba' ? 'bg-emerald-100 text-emerald-800' : 'bg-caramel/15 text-caramel'
+      }`;
+
+      const favBtn = document.getElementById('btnDetailFav');
+      favBtn.innerHTML = `<i data-lucide="heart" class="w-5 h-5 ${r.favorite ? 'fill-caramel text-caramel' : 'text-cocoa'}"></i>`;
+
+      const statusToggleBtn = document.getElementById('btnDetailStatusToggle');
+      if (r.status === 'Sudah Dicoba') {
+        statusToggleBtn.textContent = '✓ Sudah Dicoba';
+        statusToggleBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border border-emerald-200 bg-emerald-50 text-emerald-800 transition';
+      } else {
+        statusToggleBtn.textContent = 'Wishlist (Belum Dicoba)';
+        statusToggleBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border border-caramel/30 bg-caramel/10 text-caramel transition';
+      }
+
+      // Stars
+      const starsBox = document.getElementById('detailRatingStars');
+      starsBox.innerHTML = Array.from({ length: 5 }, (_, idx) => {
+        const val = idx + 1;
+        const filled = val <= (r.rating || 0);
+        return `
+          <button type="button" onclick="setDetailRating(${val})" class="p-1 hover:scale-110 transition" aria-label="Beri ${val} bintang">
+            <i data-lucide="star" class="w-6 h-6 ${filled ? 'fill-amberstar text-amberstar' : 'text-espresso/20'}"></i>
+          </button>
+        `;
+      }).join('');
+      document.getElementById('detailRatingText').textContent = r.rating ? `${r.rating}/5` : 'Belum dinilai';
+      document.getElementById('detailNotesInput').value = r.notes || '';
+      lucide.createIcons();
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+      currentDetailId = null;
+    }
+
+    async function toggleDetailFavorite() {
+      const r = recipes.find((item) => item.id === currentDetailId);
+      if (!r) return;
+      r.favorite = !r.favorite;
+      r.updatedAt = Date.now();
+      await persistRecipes();
+      renderDetailMeta(r);
+      renderRecipeGrid();
+      showToast(r.favorite ? 'Ditambahkan ke Favorit' : 'Dihapus dari Favorit', 'info');
+    }
+
+    async function toggleDetailStatus() {
+      const r = recipes.find((item) => item.id === currentDetailId);
+      if (!r) return;
+      r.status = r.status === 'Sudah Dicoba' ? 'Wishlist' : 'Sudah Dicoba';
+      r.updatedAt = Date.now();
+      await persistRecipes();
+      renderDetailMeta(r);
+      renderRecipeGrid();
+      showToast(`Status diubah menjadi: ${r.status}`, 'success');
+    }
+
+    async function setDetailRating(val) {
+      const r = recipes.find((item) => item.id === currentDetailId);
+      if (!r) return;
+      r.rating = r.rating === val ? 0 : val;
+      r.updatedAt = Date.now();
+      await persistRecipes();
+      renderDetailMeta(r);
+      renderRecipeGrid();
+    }
+
+    async function saveKitchenNotes() {
+      const r = recipes.find((item) => item.id === currentDetailId);
+      if (!r) return;
+      r.notes = document.getElementById('detailNotesInput').value.trim();
+      r.updatedAt = Date.now();
+      await persistRecipes();
+      showToast('Catatan Dapurku tersimpan!', 'success');
+    }
+
+    function openEditFromDetail() {
+      const r = recipes.find((item) => item.id === currentDetailId);
+      if (!r) return;
+      openAddModal(r);
+    }
+
+    function confirmDeleteDetail() {
+      const r = recipes.find((item) => item.id === currentDetailId);
+      if (!r) return;
+      showConfirmModal({
+        title: 'Hapus Resep?',
+        message: `Resep "${r.title}" akan dihapus permanen dari koleksimu.`,
+        confirmText: 'Ya, Hapus',
+        danger: true,
+        onConfirm: async () => {
+          recipes = recipes.filter((item) => item.id !== r.id);
+          await persistRecipes();
+          closeDetailModal();
+          renderRecipeGrid();
+          showToast('Resep berhasil dihapus.', 'info');
+        }
+      });
+    }
+
+    async function copyRecipeForWhatsApp() {
+      const r = recipes.find((item) => item.id === currentDetailId);
+      if (!r) return;
+
+      const ingText = (r.ingredients || []).map((i) => i.startsWith('## ') ? `\n*${i.slice(3)}*` : `• ${i}`).join('\n');
+      const stepText = (r.steps || []).map((s, idx) => `${idx + 1}. ${s}`).join('\n');
+      const text = `*${r.title}*\n⏱ ${r.cookTime || '-'} | 🍽 ${r.servings || '-'}\n\n*Bahan-bahan:*\n${ingText}\n\n*Cara Membuat:*\n${stepText}${r.tips ? `\n\n💡 *Tips:* ${r.tips}` : ''}\n\n_Disalin dari MeowChef_`;
+
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('Teks resep disalin! Siap ditempel ke WhatsApp.', 'success');
+      } catch {
+        showToast('Gagal menyalin ke clipboard.', 'error');
+      }
+    }
+
+    // ==================== MODE MASAK (COOKING MODE) ====================
+    function openCookingMode() {
+      const r = recipes.find((item) => item.id === currentDetailId);
+      if (!r) return;
+
+      cookMultiplier = 1;
+      checkedIngredients = new Set();
+      checkedSteps = new Set();
+
+      document.getElementById('cookTitle').textContent = r.title;
+      renderScalerButtons();
+      renderCookingLists(r);
+      renderWakeLockUI();
+      document.getElementById('cookingModeOverlay').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    async function closeCookingMode() {
+      document.getElementById('cookingModeOverlay').classList.add('hidden');
+      isWakeLockDesired = false;
+      await releaseWakeLock();
+    }
+
+    function renderScalerButtons() {
+      const options = [0.5, 1, 2, 3];
+      document.getElementById('scalerButtons').innerHTML = options.map((mult) => {
+        const active = cookMultiplier === mult;
+        return `
+          <button
+            type="button"
+            onclick="setCookMultiplier(${mult})"
+            class="px-3 py-1 rounded-lg text-xs sm:text-sm font-bold transition ${
+              active ? 'bg-espresso text-white shadow-sm' : 'text-cocoa hover:text-espresso'
+            }"
+          >${mult}x</button>
+        `;
+      }).join('');
+      document.getElementById('cookMultiplierBadge').textContent = `${cookMultiplier}x Porsi`;
+    }
+
+    function setCookMultiplier(mult) {
+      cookMultiplier = mult;
+      const r = recipes.find((item) => item.id === currentDetailId);
+      renderScalerButtons();
+      if (r) renderCookingLists(r);
+    }
+
+    // Pengali pecahan & angka takaran bahan
+    function scaleIngredientLine(line, mult) {
+      if (mult === 1) return line;
+      const unicodeMap = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1/3, '⅔': 2/3, '⅛': 0.125 };
+
+      let normalized = line.replace(/([½¼¾⅓⅔⅛])/g, (m) => ' ' + unicodeMap[m]);
+      // Gabung mixed number seperti "1 0.5" -> "1.5"
+      normalized = normalized.replace(/(\d+)\s+(0\.\d+)/g, (_, a, b) => String(parseFloat(a) + parseFloat(b)));
+
+      const formatNum = (val) => {
+        const rounded = Math.round(val * 100) / 100;
+        const whole = Math.floor(rounded);
+        const frac = Math.round((rounded - whole) * 100) / 100;
+        let fracStr = '';
+        if (Math.abs(frac - 0.5) < 0.03) fracStr = '½';
+        else if (Math.abs(frac - 0.25) < 0.03) fracStr = '¼';
+        else if (Math.abs(frac - 0.75) < 0.03) fracStr = '¾';
+        else if (Math.abs(frac - 0.33) < 0.04) fracStr = '⅓';
+        else if (Math.abs(frac - 0.67) < 0.04) fracStr = '⅔';
+
+        if (fracStr) {
+          return whole > 0 ? `${whole} ${fracStr}` : fracStr;
+        }
+        return Number.isInteger(rounded) ? String(rounded) : String(rounded).replace(/\.?0+$/, '');
+      };
+
+      // Skala pecahan a/b atau angka desimal/bulat, abaikan suhu/ukuran cm/waktu
+      return normalized.replace(/(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?)(?!\s*(?:°|cm|mm|menit|detik|jam))/gi, (match) => {
+        let num = 0;
+        if (match.includes('/')) {
+          const parts = match.trim().split(/\s+/);
+          if (parts.length === 2) {
+            const [a, b] = parts[1].split('/').map(Number);
+            num = Number(parts[0]) + (a / b);
+          } else {
+            const [a, b] = parts[0].split('/').map(Number);
+            num = a / b;
+          }
+        } else {
+          num = parseFloat(match.replace(',', '.'));
+        }
+        if (isNaN(num)) return match;
+        return formatNum(num * mult);
+      });
+    }
+
+    function renderCookingLists(r) {
+      // Bahan
+      const ingEl = document.getElementById('cookIngredientsList');
+      ingEl.innerHTML = (r.ingredients || []).map((line, idx) => {
+        if (line.startsWith('## ')) {
+          return `<li class="pt-3 pb-1 text-sm font-extrabold uppercase tracking-wider text-caramel border-b border-espresso/10">${escapeHtml(line.slice(3))}</li>`;
+        }
+        const scaled = scaleIngredientLine(line, cookMultiplier);
+        const checked = checkedIngredients.has(idx);
+        return `
+          <li
+            onclick="toggleCookIngredient(${idx})"
+            class="flex items-start gap-3 p-3 rounded-2xl cursor-pointer transition select-none ${
+              checked ? 'bg-latte/50 opacity-55' : 'bg-cream/60 hover:bg-latte/60'
+            }"
+          >
+            <span class="w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 mt-0.5 ${
+              checked ? 'bg-caramel border-caramel text-white' : 'border-espresso/30 bg-white'
+            }">
+              ${checked ? '<i data-lucide="check" class="w-4 h-4"></i>' : ''}
+            </span>
+            <span class="text-base sm:text-lg font-medium text-espresso leading-snug ${checked ? 'line-through' : ''}">
+              ${escapeHtml(scaled)}
+            </span>
+          </li>
+        `;
+      }).join('');
+
+      // Langkah + Deteksi Timer Otomatis
+      const stepEl = document.getElementById('cookStepsList');
+      stepEl.innerHTML = (r.steps || []).map((step, idx) => {
+        const checked = checkedSteps.has(idx);
+        const timersFound = extractTimersFromStep(step);
+        const timerButtonsHtml = timersFound.map((t) => `
+          <button
+            type="button"
+            onclick="event.stopPropagation(); startNewTimer('${escapeHtml(t.label)}', ${t.seconds})"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-caramel/15 text-caramel hover:bg-caramel hover:text-white text-xs sm:text-sm font-bold transition"
+          >
+            <i data-lucide="timer" class="w-4 h-4"></i>
+            <span>Mulai Timer ${escapeHtml(t.label)}</span>
+          </button>
+        `).join('');
+
+        return `
+          <li
+            onclick="toggleCookStep(${idx})"
+            class="p-4 sm:p-5 rounded-2xl border cursor-pointer transition select-none space-y-3 ${
+              checked ? 'bg-latte/40 border-espresso/10 opacity-55' : 'bg-cream/60 border-espresso/15 hover:bg-latte/50'
+            }"
+          >
+            <div class="flex items-start gap-3.5">
+              <span class="w-8 h-8 rounded-full flex items-center justify-center font-extrabold text-sm shrink-0 mt-0.5 ${
+                checked ? 'bg-caramel text-white' : 'bg-espresso text-white'
+              }">
+                ${checked ? '<i data-lucide="check" class="w-4 h-4"></i>' : idx + 1}
+              </span>
+              <p class="text-lg sm:text-xl font-medium text-espresso leading-relaxed ${checked ? 'line-through' : ''}">
+                ${escapeHtml(step)}
+              </p>
+            </div>
+            ${timerButtonsHtml ? `<div class="pl-11 flex flex-wrap gap-2">${timerButtonsHtml}</div>` : ''}
+          </li>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function toggleCookIngredient(idx) {
+      if (checkedIngredients.has(idx)) checkedIngredients.delete(idx);
+      else checkedIngredients.add(idx);
+      const r = recipes.find((item) => item.id === currentDetailId);
+      if (r) renderCookingLists(r);
+    }
+
+    function toggleCookStep(idx) {
+      if (checkedSteps.has(idx)) checkedSteps.delete(idx);
+      else checkedSteps.add(idx);
+      const r = recipes.find((item) => item.id === currentDetailId);
+      if (r) renderCookingLists(r);
+    }
+
+    // ==================== SCREEN WAKE LOCK API ====================
+    async function toggleWakeLock() {
+      if (!('wakeLock' in navigator)) {
+        showToast('Browser ini belum mendukung fitur Jaga Layar Tetap Nyala.', 'info');
+        return;
+      }
+      if (isWakeLockDesired) {
+        isWakeLockDesired = false;
+        await releaseWakeLock();
+        showToast('Mode Jaga Layar Nyala dimatikan.', 'info');
+      } else {
+        isWakeLockDesired = true;
+        const ok = await requestWakeLock();
+        if (ok) showToast('Layar akan tetap menyala selama memasak!', 'success');
+      }
+      renderWakeLockUI();
+    }
+
+    async function requestWakeLock() {
+      try {
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        wakeLockSentinel.addEventListener('release', () => {
+          renderWakeLockUI();
+        });
+        renderWakeLockUI();
+        return true;
+      } catch (err) {
+        console.warn('Wake Lock error:', err);
+        isWakeLockDesired = false;
+        renderWakeLockUI();
+        return false;
+      }
+    }
+
+    async function releaseWakeLock() {
+      if (wakeLockSentinel) {
+        try {
+          await wakeLockSentinel.release();
+        } catch {}
+        wakeLockSentinel = null;
+      }
+      renderWakeLockUI();
+    }
+
+    function renderWakeLockUI() {
+      const btn = document.getElementById('btnWakeLock');
+      const dot = document.getElementById('wakeLockDot');
+      const active = Boolean(wakeLockSentinel);
+      if (active) {
+        btn.classList.add('bg-caramel', 'text-white');
+        btn.classList.remove('bg-white/10');
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-300';
+      } else {
+        btn.classList.remove('bg-caramel');
+        btn.classList.add('bg-white/10', 'text-white');
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-white/40';
+      }
+    }
+
+    // ==================== TIMER MASAK & WEB AUDIO CHIME ====================
+    function extractTimersFromStep(text) {
+      const results = [];
+      const regex = /(\d+(?:[.,]\d+)?(?:\s*-\s*\d+)?)\s*(jam|menit|mnt|detik|dtk)\b/gi;
+      let match;
+      while ((match = regex.exec(text)) !== null) {
+        const rawNum = match[1].split('-')[0].trim().replace(',', '.');
+        const val = parseFloat(rawNum);
+        const unit = match[2].toLowerCase();
+        if (isNaN(val) || val <= 0) continue;
+
+        let seconds = 0;
+        let label = `${match[1]} ${unit}`;
+        if (unit.startsWith('jam')) seconds = Math.round(val * 3600);
+        else if (unit.startsWith('m')) seconds = Math.round(val * 60);
+        else seconds = Math.round(val);
+
+        if (seconds > 0) {
+          results.push({ label, seconds });
+        }
+      }
+      return results;
+    }
+
+    function handleAddManualTimer(e) {
+      e.preventDefault();
+      const input = document.getElementById('manualTimerMinutes');
+      const mins = parseInt(input.value, 10);
+      if (!mins || mins <= 0) {
+        showToast('Masukkan durasi menit yang valid.', 'error');
+        return;
+      }
+      startNewTimer(`${mins} menit`, mins * 60);
+      input.value = '';
+    }
+
+    function startNewTimer(label, totalSeconds) {
+      const id = 'tmr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5);
+      const timer = {
+        id,
+        label,
+        totalSeconds,
+        remainingSeconds: totalSeconds,
+        running: true,
+        ringing: false,
+        intervalId: null
+      };
+
+      timer.intervalId = setInterval(() => tickTimer(id), 1000);
+      activeTimers.push(timer);
+      renderActiveTimers();
+      showToast(`Timer ${label} dimulai!`, 'info');
+    }
+
+    function tickTimer(id) {
+      const t = activeTimers.find((item) => item.id === id);
+      if (!t || !t.running) return;
+      t.remainingSeconds -= 1;
+      if (t.remainingSeconds <= 0) {
+        t.remainingSeconds = 0;
+        t.running = false;
+        t.ringing = true;
+        clearInterval(t.intervalId);
+        playGentleChime();
+        showToast(`⏰ Timer "${t.label}" selesai!`, 'success');
+      }
+      renderActiveTimers();
+    }
+
+    function toggleTimerPause(id) {
+      const t = activeTimers.find((item) => item.id === id);
+      if (!t || t.ringing) return;
+      if (t.running) {
+        t.running = false;
+        clearInterval(t.intervalId);
+      } else {
+        t.running = true;
+        t.intervalId = setInterval(() => tickTimer(id), 1000);
+      }
+      renderActiveTimers();
+    }
+
+    function removeTimer(id) {
+      const t = activeTimers.find((item) => item.id === id);
+      if (t && t.intervalId) clearInterval(t.intervalId);
+      activeTimers = activeTimers.filter((item) => item.id !== id);
+      renderActiveTimers();
+    }
+
+    function formatTimeMMSS(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) {
+        return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function renderActiveTimers() {
+      const bar = document.getElementById('activeTimersBar');
+      const list = document.getElementById('activeTimersList');
+      if (activeTimers.length === 0) {
+        bar.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      list.innerHTML = activeTimers.map((t) => `
+        <div class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl border shrink-0 ${
+          t.ringing
+            ? 'bg-caramel text-white border-caramel timer-ringing'
+            : 'bg-latte/70 text-espresso border-espresso/10'
+        }">
+          <div class="leading-tight">
+            <p class="text-[10px] font-bold uppercase opacity-80">${escapeHtml(t.label)}</p>
+            <p class="text-sm sm:text-base font-extrabold tabular-nums">${t.ringing ? 'Selesai!' : formatTimeMMSS(t.remainingSeconds)}</p>
+          </div>
+          ${!t.ringing ? `
+            <button type="button" onclick="toggleTimerPause('${t.id}')" class="p-1.5 rounded-lg bg-white/70 hover:bg-white text-espresso transition" aria-label="Jeda/Lanjut">
+              <i data-lucide="${t.running ? 'pause' : 'play'}" class="w-3.5 h-3.5"></i>
+            </button>
+          ` : ''}
+          <button type="button" onclick="removeTimer('${t.id}')" class="p-1.5 rounded-lg ${t.ringing ? 'bg-white/20 text-white' : 'bg-white/70 text-espresso'} hover:opacity-80 transition" aria-label="Tutup Timer">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    // Bunyi lonceng lembut menggunakan Web Audio API
+    function playGentleChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [523.25, 659.25, 783.99]; // C5 - E5 - G5
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.18);
+
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.18);
+          gain.gain.exponentialRampToValueAtTime(0.22, ctx.currentTime + i * 0.18 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.18 + 0.8);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.18);
+          osc.stop(ctx.currentTime + i * 0.18 + 0.85);
+        });
+      } catch (err) {
+        console.warn('Web Audio API tidak tersedia:', err);
+      }
+    }
+
+    // ==================== PENGATURAN, EXPORT & IMPORT JSON ====================
+    function openSettingsModal() {
+      document.getElementById('settingsModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function exportRecipesJSON() {
+      const dataStr = JSON.stringify({ app: 'MeowChef', version: 1, exportedAt: new Date().toISOString(), recipes }, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `meowchef-backup-${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('File cadangan JSON berhasil diunduh!', 'success');
+    }
+
+    function handleImportJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const importedList = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.recipes) ? parsed.recipes : null);
+          if (!importedList) {
+            showToast('Format file JSON tidak valid.', 'error');
+            return;
+          }
+          showConfirmModal({
+            title: 'Impor Cadangan Resep',
+            message: `Ditemukan ${importedList.length} resep di file JSON. Mengimpor akan menggabungkan resep baru ke koleksimu.`,
+            confirmText: 'Ya, Impor Sekarang',
+            onConfirm: async () => {
+              const existingIds = new Set(recipes.map((r) => r.id));
+              let added = 0;
+              importedList.forEach((item) => {
+                if (item && item.title && !existingIds.has(item.id)) {
+                  recipes.push(item);
+                  added++;
+                }
+              });
+              await persistRecipes();
+              renderRecipeGrid();
+              closeSettingsModal();
+              showToast(`Berhasil mengimpor ${added} resep baru!`, 'success');
+            }
+          });
+        } catch {
+          showToast('Gagal membaca file JSON.', 'error');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // ==================== TOAST & MODAL KONFIRMASI IN-PAGE ====================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const bgClass =
+        type === 'success'
+          ? 'bg-espresso text-white'
+          : type === 'error'
+          ? 'bg-red-700 text-white'
+          : 'bg-white text-espresso border border-espresso/15';
+
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2.5 animate-slide-up ${bgClass}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 3200);
+    }
+
+    function showConfirmModal({ title, message, confirmText = 'Ya', danger = false, onConfirm }) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+
+      const okBtn = document.getElementById('confirmOkBtn');
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+      okBtn.textContent = confirmText;
+      okBtn.className = `px-4 py-2.5 rounded-xl text-white font-bold text-sm transition ${
+        danger ? 'bg-red-600 hover:bg-red-700' : 'bg-espresso hover:bg-espresso/90'
+      }`;
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = async () => {
+        cleanup();
+        if (onConfirm) await onConfirm();
+      };
+
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    // ==================== HELPER ====================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>

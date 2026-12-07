@@ -1,0 +1,26 @@
+{
+  "name": "MeowChef — Koleksi Resep Dapur",
+  "short_name": "MeowChef",
+  "description": "Aplikasi pencatat, pengelola, dan mode masak resep dari Google Gemini.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FAF5EE",
+  "theme_color": "#4A3428",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "meowchef-icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "meowchef-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
