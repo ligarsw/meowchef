@@ -58,6 +58,16 @@
       background-color: #FAF5EE;
       color: #4A3428;
       -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    button, a, input, select, textarea {
+      touch-action: manipulation;
+    }
+    .touch-scroll {
+      -webkit-overflow-scrolling: touch;
+    }
+    .safe-bottom {
+      padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
     }
     /* Custom scrollbar */
     ::-webkit-scrollbar {
@@ -94,11 +104,11 @@
     }
   </style>
 </head>
-<body class="min-h-screen font-sans antialiased selection:bg-caramel/20 selection:text-espresso pb-24 sm:pb-10">
+<body class="min-h-screen font-sans antialiased selection:bg-caramel/20 selection:text-espresso pb-28 sm:pb-10">
 
   <!-- ==================== HEADER ==================== -->
   <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur-md border-b border-espresso/10">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-10 h-10 rounded-2xl bg-latte border border-espresso/10 flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
           <img
@@ -143,7 +153,7 @@
   </header>
 
   <!-- ==================== MAIN CONTENT ==================== -->
-  <main class="max-w-5xl mx-auto px-4 pt-5 space-y-5">
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
 
     <!-- Search & Quick Stats -->
     <section class="space-y-3">
@@ -153,12 +163,12 @@
           id="searchInput"
           type="search"
           placeholder="Cari judul resep, tag, atau bahan (misal: ayam, kecap)..."
-          class="w-full pl-11 pr-10 py-3.5 rounded-2xl bg-white border border-espresso/10 text-sm sm:text-base text-espresso placeholder:text-cocoa/60 shadow-card focus:outline-none focus:ring-2 focus:ring-caramel/40 focus:border-caramel transition"
+          class="w-full pl-11 pr-11 py-3.5 rounded-2xl bg-white border border-espresso/10 text-sm sm:text-base text-espresso placeholder:text-cocoa/60 shadow-card focus:outline-none focus:ring-2 focus:ring-caramel/40 focus:border-caramel transition"
         />
         <button
           id="btnClearSearch"
           type="button"
-          class="hidden absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-cocoa hover:bg-latte"
+          class="hidden absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-lg text-cocoa hover:bg-latte"
           aria-label="Hapus pencarian"
         >
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -166,13 +176,13 @@
       </div>
 
       <!-- Filter Kategori -->
-      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="categoryFilterBar" role="tablist" aria-label="Filter Kategori">
+      <div class="flex items-center gap-2 overflow-x-auto sm:flex-wrap touch-scroll no-scrollbar pb-1" id="categoryFilterBar" role="tablist" aria-label="Filter Kategori">
         <!-- Diisi via JS -->
       </div>
 
       <!-- Filter Status & Info Jumlah -->
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="statusFilterBar" role="tablist" aria-label="Filter Status">
+        <div class="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap touch-scroll no-scrollbar" id="statusFilterBar" role="tablist" aria-label="Filter Status">
           <!-- Diisi via JS -->
         </div>
         <p id="recipeCountLabel" class="text-xs font-medium text-cocoa ml-auto"></p>
@@ -180,7 +190,7 @@
     </section>
 
     <!-- Recipe Grid -->
-    <section id="recipeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <section id="recipeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
       <!-- Kartu resep dirender via JS -->
     </section>
 
@@ -212,24 +222,26 @@
   <button
     id="btnOpenAddMobile"
     type="button"
-    class="sm:hidden fixed bottom-5 right-5 z-30 flex items-center gap-2 px-5 py-3.5 rounded-full bg-espresso text-white font-bold text-sm shadow-lg hover:bg-espresso/95 active:scale-95 transition"
+    style="bottom: max(1.25rem, env(safe-area-inset-bottom));"
+    class="sm:hidden fixed right-5 z-30 flex items-center gap-2 px-5 py-3.5 rounded-full bg-espresso text-white font-bold text-sm shadow-lg hover:bg-espresso/95 active:scale-95 transition"
   >
     <i data-lucide="plus" class="w-5 h-5"></i>
     <span>Tambah Resep</span>
   </button>
 
   <!-- ==================== MODAL: TAMBAH / EDIT RESEP ==================== -->
-  <div id="addRecipeModal" class="fixed inset-0 z-40 hidden bg-espresso/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-cream w-full sm:max-w-2xl max-h-[92vh] sm:rounded-3xl rounded-t-3xl shadow-2xl border border-espresso/10 flex flex-col overflow-hidden animate-slide-up">
+  <div id="addRecipeModal" class="fixed inset-0 z-40 hidden bg-espresso/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6">
+    <div class="bg-cream w-full sm:max-w-2xl max-h-[92dvh] sm:max-h-[88vh] sm:rounded-3xl rounded-t-3xl shadow-2xl border border-espresso/10 flex flex-col overflow-hidden animate-slide-up">
+      <div class="bg-white pt-2.5 sm:hidden"><div class="w-10 h-1 bg-espresso/20 rounded-full mx-auto"></div></div>
       <!-- Modal Header -->
-      <div class="px-5 py-4 bg-white border-b border-espresso/10 flex items-center justify-between">
+      <div class="px-5 py-3.5 sm:py-4 bg-white border-b border-espresso/10 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <span class="w-8 h-8 rounded-xl bg-latte flex items-center justify-center text-caramel">
             <i data-lucide="chef-hat" class="w-4 h-4"></i>
           </span>
           <h2 id="addModalTitle" class="text-base sm:text-lg font-bold text-espresso">Tambah Resep Baru</h2>
         </div>
-        <button type="button" onclick="closeAddModal()" class="p-2 rounded-xl text-cocoa hover:bg-latte transition" aria-label="Tutup">
+        <button type="button" onclick="closeAddModal()" class="p-2.5 rounded-xl text-cocoa hover:bg-latte transition" aria-label="Tutup">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -410,35 +422,36 @@
   </div>
 
   <!-- ==================== MODAL: DETAIL RESEP ==================== -->
-  <div id="detailModal" class="fixed inset-0 z-40 hidden bg-espresso/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-cream w-full sm:max-w-3xl max-h-[94vh] sm:rounded-3xl rounded-t-3xl shadow-2xl border border-espresso/10 flex flex-col overflow-hidden animate-slide-up">
+  <div id="detailModal" class="fixed inset-0 z-40 hidden bg-espresso/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6">
+    <div class="bg-cream w-full sm:max-w-3xl max-h-[94dvh] sm:max-h-[90vh] sm:rounded-3xl rounded-t-3xl shadow-2xl border border-espresso/10 flex flex-col overflow-hidden animate-slide-up">
+      <div class="bg-white pt-2.5 sm:hidden"><div class="w-10 h-1 bg-espresso/20 rounded-full mx-auto"></div></div>
       <!-- Detail Header -->
-      <div class="px-5 py-4 bg-white border-b border-espresso/10 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2 min-w-0">
+      <div class="px-4 sm:px-5 py-3 sm:py-4 bg-white border-b border-espresso/10 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <span id="detailCategoryBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-latte text-espresso shrink-0">Lauk</span>
           <span id="detailStatusBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-caramel/15 text-caramel shrink-0">Wishlist</span>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button id="btnDetailFav" type="button" onclick="toggleDetailFavorite()" class="p-2 rounded-xl hover:bg-latte transition" title="Favorit">
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnDetailFav" type="button" onclick="toggleDetailFavorite()" class="p-2.5 rounded-xl hover:bg-latte transition" title="Favorit">
             <i data-lucide="heart" class="w-5 h-5"></i>
           </button>
-          <button type="button" onclick="copyRecipeForWhatsApp()" class="p-2 rounded-xl text-espresso hover:bg-latte transition" title="Salin untuk WhatsApp">
+          <button type="button" onclick="copyRecipeForWhatsApp()" class="p-2.5 rounded-xl text-espresso hover:bg-latte transition" title="Salin untuk WhatsApp">
             <i data-lucide="share-2" class="w-5 h-5"></i>
           </button>
-          <button type="button" onclick="openEditFromDetail()" class="p-2 rounded-xl text-espresso hover:bg-latte transition" title="Edit Resep">
+          <button type="button" onclick="openEditFromDetail()" class="p-2.5 rounded-xl text-espresso hover:bg-latte transition" title="Edit Resep">
             <i data-lucide="pencil" class="w-5 h-5"></i>
           </button>
-          <button type="button" onclick="confirmDeleteDetail()" class="p-2 rounded-xl text-red-600 hover:bg-red-50 transition" title="Hapus Resep">
+          <button type="button" onclick="confirmDeleteDetail()" class="p-2.5 rounded-xl text-red-600 hover:bg-red-50 transition" title="Hapus Resep">
             <i data-lucide="trash-2" class="w-5 h-5"></i>
           </button>
-          <button type="button" onclick="closeDetailModal()" class="p-2 rounded-xl text-cocoa hover:bg-latte transition" aria-label="Tutup">
+          <button type="button" onclick="closeDetailModal()" class="p-2.5 rounded-xl text-cocoa hover:bg-latte transition" aria-label="Tutup">
             <i data-lucide="x" class="w-5 h-5"></i>
           </button>
         </div>
       </div>
 
       <!-- Detail Body -->
-      <div class="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1">
+      <div class="p-4 sm:p-6 overflow-y-auto overscroll-contain touch-scroll safe-bottom space-y-5 sm:space-y-6 flex-1">
         <!-- Judul & Meta -->
         <div class="space-y-3">
           <h2 id="detailTitle" class="text-2xl sm:text-3xl font-extrabold text-espresso leading-tight"></h2>
@@ -543,14 +556,14 @@
   </div>
 
   <!-- ==================== FULLSCREEN: MODE MASAK (COOKING MODE) ==================== -->
-  <div id="cookingModeOverlay" class="fixed inset-0 z-50 hidden bg-cream flex flex-col">
+  <div id="cookingModeOverlay" class="fixed inset-0 z-50 hidden h-[100dvh] bg-cream flex flex-col">
     <!-- Top Bar Cooking Mode -->
-    <header class="bg-espresso text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0 shadow-md">
+    <header class="bg-espresso text-white px-4 sm:px-6 py-3 flex items-center justify-between gap-2 shrink-0 shadow-md">
       <div class="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onclick="closeCookingMode()"
-          class="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition shrink-0"
+          class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 transition shrink-0"
           aria-label="Keluar Mode Masak"
         >
           <i data-lucide="arrow-left" class="w-5 h-5"></i>
@@ -566,7 +579,7 @@
         id="btnWakeLock"
         type="button"
         onclick="toggleWakeLock()"
-        class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 transition shrink-0"
+        class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 transition shrink-0"
       >
         <i id="wakeLockIcon" data-lucide="sun" class="w-4 h-4"></i>
         <span id="wakeLockLabel" class="hidden sm:inline">Jaga Layar Nyala</span>
@@ -575,8 +588,8 @@
     </header>
 
     <!-- Toolbar: Pengatur Porsi + Timer Manual -->
-    <div class="bg-latte border-b border-espresso/10 px-4 py-3 shrink-0">
-      <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3">
+    <div class="bg-latte border-b border-espresso/10 px-4 sm:px-6 py-3 shrink-0">
+      <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
         <!-- Serving Scaler -->
         <div class="flex items-center gap-2">
           <span class="text-xs font-bold uppercase tracking-wider text-espresso">Porsi:</span>
@@ -593,30 +606,38 @@
             type="number"
             min="1"
             max="360"
+            inputmode="numeric"
             placeholder="Menit"
-            class="w-20 px-2.5 py-1.5 rounded-xl bg-white border border-espresso/15 text-sm font-semibold text-espresso text-center focus:outline-none focus:ring-2 focus:ring-caramel"
+            class="w-20 min-h-[40px] px-2.5 py-1.5 rounded-xl bg-white border border-espresso/15 text-sm font-semibold text-espresso text-center focus:outline-none focus:ring-2 focus:ring-caramel"
           />
           <button
             type="submit"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-caramel text-white text-xs sm:text-sm font-bold hover:bg-caramel/90 transition active:scale-95"
+            class="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-caramel text-white text-xs sm:text-sm font-bold hover:bg-caramel/90 transition active:scale-95"
           >
             <i data-lucide="timer" class="w-4 h-4"></i>
             <span>+ Timer</span>
           </button>
         </form>
       </div>
+
+      <!-- Mobile Quick Section Switcher (HP) -->
+      <div class="md:hidden mt-2.5 pt-2.5 border-t border-espresso/10 flex gap-1.5" id="cookSectionTabs">
+        <button type="button" onclick="setCookSectionFilter('all')" data-cook-tab="all" class="flex-1 py-2 rounded-xl text-xs font-bold bg-espresso text-white transition">Semua</button>
+        <button type="button" onclick="setCookSectionFilter('ingredients')" data-cook-tab="ingredients" class="flex-1 py-2 rounded-xl text-xs font-bold bg-white/80 text-espresso transition">Bahan-bahan</button>
+        <button type="button" onclick="setCookSectionFilter('steps')" data-cook-tab="steps" class="flex-1 py-2 rounded-xl text-xs font-bold bg-white/80 text-espresso transition">Langkah</button>
+      </div>
     </div>
 
     <!-- Active Timers Dock -->
-    <div id="activeTimersBar" class="hidden bg-white border-b border-espresso/10 px-4 py-2.5 shrink-0">
-      <div id="activeTimersList" class="max-w-4xl mx-auto flex items-center gap-2.5 overflow-x-auto no-scrollbar"></div>
+    <div id="activeTimersBar" class="hidden bg-white border-b border-espresso/10 px-4 sm:px-6 py-2.5 shrink-0">
+      <div id="activeTimersList" class="max-w-5xl mx-auto flex items-center gap-2.5 overflow-x-auto touch-scroll no-scrollbar"></div>
     </div>
 
-    <!-- Cooking Content (Large Text, High Contrast) -->
-    <div class="flex-1 overflow-y-auto px-4 py-6">
-      <div class="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 pb-16">
+    <!-- Cooking Content (Side-by-side di Tablet 768px+ & Desktop, Switchable di HP) -->
+    <div class="flex-1 overflow-y-auto overscroll-contain touch-scroll px-4 sm:px-6 py-5 sm:py-6">
+      <div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6 pb-20 safe-bottom">
         <!-- Bahan Checklist -->
-        <section class="lg:col-span-5 bg-white p-5 sm:p-6 rounded-3xl border border-espresso/10 shadow-card space-y-4 h-fit">
+        <section id="cookIngredientsSection" class="md:col-span-5 bg-white p-5 sm:p-6 rounded-3xl border border-espresso/10 shadow-card space-y-4 h-fit">
           <div class="flex items-center justify-between">
             <h3 class="text-xl font-extrabold text-espresso flex items-center gap-2">
               <i data-lucide="shopping-basket" class="w-5 h-5 text-caramel"></i>
@@ -628,7 +649,7 @@
         </section>
 
         <!-- Langkah Checklist + Auto Timer Pills -->
-        <section class="lg:col-span-7 bg-white p-5 sm:p-6 rounded-3xl border border-espresso/10 shadow-card space-y-4">
+        <section id="cookStepsSection" class="md:col-span-7 bg-white p-5 sm:p-6 rounded-3xl border border-espresso/10 shadow-card space-y-4">
           <h3 class="text-xl font-extrabold text-espresso flex items-center gap-2">
             <i data-lucide="chef-hat" class="w-5 h-5 text-caramel"></i>
             <span>Langkah Memasak</span>
@@ -640,14 +661,15 @@
   </div>
 
   <!-- ==================== MODAL: PENGATURAN & SINKRONISASI ==================== -->
-  <div id="settingsModal" class="fixed inset-0 z-40 hidden bg-espresso/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-cream w-full sm:max-w-lg max-h-[90vh] sm:rounded-3xl rounded-t-3xl shadow-2xl border border-espresso/10 flex flex-col overflow-hidden animate-slide-up">
-      <div class="px-5 py-4 bg-white border-b border-espresso/10 flex items-center justify-between">
+  <div id="settingsModal" class="fixed inset-0 z-40 hidden bg-espresso/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6">
+    <div class="bg-cream w-full sm:max-w-lg max-h-[90dvh] sm:max-h-[88vh] sm:rounded-3xl rounded-t-3xl shadow-2xl border border-espresso/10 flex flex-col overflow-hidden animate-slide-up">
+      <div class="bg-white pt-2.5 sm:hidden"><div class="w-10 h-1 bg-espresso/20 rounded-full mx-auto"></div></div>
+      <div class="px-5 py-3.5 sm:py-4 bg-white border-b border-espresso/10 flex items-center justify-between">
         <h2 class="text-lg font-bold text-espresso flex items-center gap-2">
           <i data-lucide="settings" class="w-5 h-5 text-caramel"></i>
           <span>Pengaturan & Cadangan</span>
         </h2>
-        <button type="button" onclick="closeSettingsModal()" class="p-2 rounded-xl text-cocoa hover:bg-latte transition" aria-label="Tutup">
+        <button type="button" onclick="closeSettingsModal()" class="p-2.5 rounded-xl text-cocoa hover:bg-latte transition" aria-label="Tutup">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -1684,11 +1706,36 @@ Gunakan nasi dingin sisa semalam agar tekstur nasi goreng tidak lembek.`;
       checkedSteps = new Set();
 
       document.getElementById('cookTitle').textContent = r.title;
+      setCookSectionFilter('all');
       renderScalerButtons();
       renderCookingLists(r);
       renderWakeLockUI();
       document.getElementById('cookingModeOverlay').classList.remove('hidden');
       lucide.createIcons();
+    }
+
+    function setCookSectionFilter(mode) {
+      const ingSection = document.getElementById('cookIngredientsSection');
+      const stepsSection = document.getElementById('cookStepsSection');
+      const tabs = document.querySelectorAll('[data-cook-tab]');
+
+      tabs.forEach((btn) => {
+        const isActive = btn.dataset.cookTab === mode;
+        btn.className = `flex-1 py-2 rounded-xl text-xs font-bold transition ${
+          isActive ? 'bg-espresso text-white shadow-sm' : 'bg-white/80 text-espresso'
+        }`;
+      });
+
+      if (mode === 'ingredients') {
+        ingSection.classList.remove('hidden');
+        stepsSection.classList.add('hidden', 'md:block');
+      } else if (mode === 'steps') {
+        ingSection.classList.add('hidden', 'md:block');
+        stepsSection.classList.remove('hidden');
+      } else {
+        ingSection.classList.remove('hidden');
+        stepsSection.classList.remove('hidden');
+      }
     }
 
     async function closeCookingMode() {
@@ -1705,7 +1752,7 @@ Gunakan nasi dingin sisa semalam agar tekstur nasi goreng tidak lembek.`;
           <button
             type="button"
             onclick="setCookMultiplier(${mult})"
-            class="px-3 py-1 rounded-lg text-xs sm:text-sm font-bold transition ${
+            class="min-h-[34px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition ${
               active ? 'bg-espresso text-white shadow-sm' : 'text-cocoa hover:text-espresso'
             }"
           >${mult}x</button>
